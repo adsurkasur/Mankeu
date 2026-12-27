@@ -1,6 +1,6 @@
 # Katalog Diagram Sistem Mankeu
 
-Diagram arsitektur, basis data, alur pengguna, proses bisnis, dan siklus hidup Mankeu dalam Mermaid. Terakhir diselaraskan dengan kode pada **2026-10-22** (Room schema 12, DEC-011 sampai DEC-024).
+Diagram arsitektur, basis data, alur pengguna, proses bisnis, dan siklus hidup Mankeu dalam Mermaid. Terakhir diselaraskan dengan kode pada **2026-12-27** untuk diagram 2, 4 dan 5 (Room schema 15, sampai DEC-060); sisanya 2026-10-22.
 
 | No | Dokumen | Isi | Jenis |
 | :-: | :-- | :-- | :-: |

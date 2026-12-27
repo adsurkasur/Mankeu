@@ -259,7 +259,7 @@ class OneNumberTest {
         }
         compose.setContent { MankeuApp(vm) }
         settle()
-        exists("Untung bulan ini")
+        exists("bulan ini") // untung or rugi: golden October is a loss
         return vm
     }
 

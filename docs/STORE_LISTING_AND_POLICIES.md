@@ -67,7 +67,7 @@ Fill in the IARC Content Rating questionnaire as follows:
 * **Answer:** Select **"Personal/Business accounting and expense tracking"** (*Akuntansi pribadi/bisnis dan pelacakan pengeluaran*).
 * **Important Guardrails:**
   * **DO NOT** select: Banking, P2P Lending, Crypto, Digital Wallet, Money Transfer, or Investment Brokerage.
-  * **Declaration Note:** Mankeu is an on-device MSME cost bookkeeping tool, business plan and break-even calculator (BEP, R/C, B/C, capital need), and stock tracker. It records cash only and has no lending, credit, or payment features. It does not process financial transactions, loan applications, banking, or money transfers.
+  * **Declaration Note:** Mankeu is an on-device MSME cost bookkeeping tool, business plan calculator, and stock tracker. It has no lending, credit, or payment features; an unpaid sale is only a reminder of who still has to pay the owner. It does not process financial transactions, loan applications, banking, or money transfers.
 
 ---
 
@@ -117,51 +117,43 @@ Mankeu
 
 #### Deskripsi Singkat (Maks 80 Karakter)
 ```text
-Buku kas UMKM, rencana usaha & titik impas (BEP), dan stok. Offline & privat.
+Catat jualan, lihat untung, stok, dan yang belum bayar. Tanpa internet.
 ```
 
 #### Deskripsi Lengkap (Maks 4000 Karakter)
 ```text
-Mankeu adalah aplikasi buku kas dan rencana usaha untuk pelaku UMKM (Usaha Mikro, Kecil, dan Menengah), pedagang, wirausaha kuliner, penyedia jasa, dan petani di Indonesia.
+Mankeu adalah buku usaha untuk pemilik warung, toko, kuliner, jasa, dan usaha kecil lain. Catat yang terjadi hari ini, lalu lihat untungnya, uangnya, dan siapa yang belum bayar. Tidak perlu paham akuntansi, dan tidak perlu internet.
 
-Catat uang masuk dan keluar, susun rencana usaha, hitung titik impas, dan pantau stok. Semua 100% offline!
+UNTUNG YANG BENAR
+• Untung dihitung dari penjualan dikurangi modal barang yang laku dan biaya lain, bukan dari sisa uang di laci.
+• Kalau datanya kurang, angkanya ditandai "perkiraan" beserta sebabnya.
+• Laporan satu halaman: untung atau rugi, uangnya ke mana, harus jualan berapa supaya tidak rugi, dan paling banyak keluar untuk apa.
 
-📊 FITUR UTAMA MANKEU:
+CATAT CEPAT
+• Nota penjualan, belanja, uang keluar lain, dan uang yang kamu ambil untuk pribadi.
+• Pelanggan bayar nanti? Pilih namanya. Mankeu mengingat sisa tagihannya.
+• Salah isi? Semua catatan bisa diubah atau dihapus; stok dan untung ikut dihitung ulang.
+• Cocokkan uang di laci dengan catatan, lalu catat selisihnya.
 
-1. BUKU KAS YANG SEDERHANA
-• Dua tombol saja: Uang Masuk dan Uang Keluar. Kategori menentukan apakah itu penjualan, biaya, setoran modal, ambil pribadi, atau beli aset.
-• Salah isi? Ketuk Ubah untuk membetulkan, atau Hapus.
-• Mencatat uang yang benar-benar berpindah. Tanpa utang, piutang, atau pinjaman.
+BARANG DAN MODAL
+• Barang yang kamu buat sendiri: isi resepnya, modal per barang dihitung otomatis.
+• Barang yang dibeli untuk dijual lagi: modalnya mengikuti harga belanja.
+• Stok berkurang saat laku dan bertambah saat belanja, dengan peringatan kalau menipis.
 
-2. RENCANA USAHA & TITIK IMPAS (BEP)
-• Buku Rencana terpisah dari Buku Realisasi.
-• Produk dengan resep biaya per unit, biaya tetap bulanan, aset, dan modal rencana.
-• BEP unit dan rupiah (juga untuk banyak produk), laba per bulan, R/C, B/C, dan kebutuhan modal.
-• Bandingkan realisasi dengan target per bulan.
+RENCANA USAHA
+• Cek apakah target penjualan cukup, berapa minimal harus laku, dan berapa modal yang dibutuhkan.
 
-3. STOK BARANG
-• Barang masuk, keluar, dan opname, dengan peringatan stok menipis.
-• Stok per cabang atau dipakai bersama.
+PAHAMI USAHAMU
+• Warung latihan: coba semua langkah di layar aslinya, tanpa mengubah catatanmu.
+• Pelajaran singkat yang bisa dicoba: beda untung dan uang, menentukan harga, batas supaya tidak rugi, dan memisahkan uang pribadi.
 
-4. EXCEL (.XLSX) & PDF
-• Templat Excel Mankeu: isi sekali, impor banyak catatan sekaligus, dan batalkan bila salah.
-• Ekspor Excel yang bisa diimpor kembali, dan laporan PDF siap cetak.
+EXCEL DAN PDF
+• PDF untuk dicetak atau diberikan ke koperasi dan bank. Excel yang bisa dimasukkan lagi ke Mankeu.
 
-5. 100% OFFLINE & PRIVAT
-• Semua data tersimpan di HP Anda (SQLite Room).
-• Bebas iklan, tanpa pelacak, tanpa wajib login.
-
-6. CADANGAN TERENKRIPSI
-• Cadangkan ke berkas atau Google Drive pribadi Anda (opsional).
-• Dienkripsi AES-256-GCM dengan kata sandi Anda.
-
-💼 COCOK UNTUK BERBAGAI SEKTOR UMKM:
-• Usaha Dagang / Ritel: Toko kelontong, kios, warung sembako, agen, reseller.
-• Kuliner & F&B: Kafe, warung makan, resto, katering, bakery, kedai kopi.
-• Jasa & Servis: Bengkel, laundry, barbershop/salon, rental/sewa alat, jasa servis.
-• Pertanian & Produksi: Budidaya, pengolahan pangan, kerajinan, dan manufaktur kecil.
-
-Kelola arus kas dan kembangkan usaha Anda bersama Mankeu!
+DATAMU MILIKMU
+• Semua data tersimpan di HP. Tanpa iklan, tanpa pelacak, tanpa wajib login.
+• Cadangan dikunci kata sandi, disimpan sebagai berkas atau di Google Drive milikmu (opsional).
+• Bisa dipakai di beberapa HP untuk usaha yang sama lewat Google Drive milikmu (opsional).
 ```
 
 ---
@@ -175,45 +167,43 @@ Mankeu
 
 #### Short Description (Max 80 Characters)
 ```text
-Small-business cash book, business plan & break-even, and stock. Offline.
+Record sales, see profit, stock and who still has to pay. Works offline.
 ```
 
 #### Full Description (Max 4000 Characters)
 ```text
-Mankeu is a cash book and business planner for small businesses: shops, food stalls, service providers, rentals, and farms.
+Mankeu is a business book for owners of stalls, shops, food businesses, services and other small businesses. Record what happened today, then see your profit, your money and who still has to pay. No accounting knowledge and no internet needed.
 
-Record money in and out, plan your business, find your break-even point, and track stock. 100% offline!
+PROFIT YOU CAN TRUST
+• Profit is sales minus the cost of what was sold and other costs, not what is left in the drawer.
+• When information is missing, the figure is marked as an estimate, with the reason.
+• A one-page report: profit or loss, where the money went, how much you must sell to avoid a loss, and what you spent most on.
 
-📊 KEY FEATURES:
+QUICK TO RECORD
+• Sale notes, purchases, other expenses, and money you take for yourself.
+• Customer pays later? Pick their name. Mankeu remembers what is left.
+• Made a mistake? Every record can be changed or deleted; stock and profit follow.
+• Compare the money in the drawer with your records, then record the difference.
 
-1. A SIMPLE CASH BOOK
-• Two buttons: Money In and Money Out. The category tells whether it is a sale, an expense, owner capital, an owner drawing, or an asset purchase.
-• Made a mistake? Tap Edit to fix it, or Delete.
-• Records money that actually moved. No debts, receivables, or loans.
+GOODS AND COST
+• Things you make: fill in the recipe and the cost per item is worked out for you.
+• Things you buy to resell: the cost follows what you paid.
+• Stock goes down with sales and up with purchases, with a warning when it runs low.
 
-2. BUSINESS PLAN & BREAK-EVEN
-• A Projection book kept apart from the Actual book.
-• Products with per-unit cost recipes, monthly fixed costs, assets, and planned capital.
-• Break-even in units and rupiah (also for several products), monthly profit, R/C, B/C, and capital needed.
-• Compare actual results with the plan month by month.
+BUSINESS PLAN
+• Check whether your sales target is enough, the least you must sell, and the money you need to start.
 
-3. STOCK
-• Stock in, stock out, and stock counts, with low-stock warnings.
-• Stock per branch or shared.
+UNDERSTAND YOUR BUSINESS
+• A practice stall: try every step on the real screens without touching your own records.
+• Short lessons you can try: profit versus cash, setting a price, the least you must sell, and keeping personal money apart.
 
-4. EXCEL (.XLSX) & PDF
-• The Mankeu Excel template: fill it once, import many records at a time, and undo if needed.
-• Excel export that imports back, and a printable PDF report.
+EXCEL AND PDF
+• A PDF to print or hand to a cooperative or bank. An Excel file that loads back into Mankeu.
 
-5. 100% OFFLINE & PRIVATE
-• All data stays on your phone (SQLite Room).
-• No ads, no trackers, no required login.
-
-6. ENCRYPTED BACKUP
-• Back up to a file or your personal Google Drive (optional).
-• Encrypted with AES-256-GCM under your password.
-
-Take control of your business finances with Mankeu!
+YOUR DATA IS YOURS
+• All data stays on your phone. No ads, no trackers, no required login.
+• Backups are locked with your password, kept as a file or in your own Google Drive (optional).
+• Use it on several phones for the same business through your own Google Drive (optional).
 ```
 
 ---
@@ -226,16 +216,16 @@ The following visual assets are prepared and cataloged in `docs/assets/store/`:
 | :--- | :--- | :--- | :--- |
 | **App Icon** | 512 x 512 px PNG (32-bit) | Launcher & Google Play Store Icon | `app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` |
 | **Feature Graphic** | 1024 x 500 px PNG | Google Play Store Banner Header | `docs/playstore/feature_graphic_1024x500.png` |
-| **Screenshot 01** | 720 x 1440 px PNG Phone (1:2) | Beranda: kas, untung/rugi, komposisi biaya | `docs/assets/store/screenshot-01-beranda.png` |
-| **Screenshot 02** | 720 x 1440 px PNG Phone (1:2) | Rencana Usaha: kelayakan, BEP per produk, kebutuhan modal | `docs/assets/store/screenshot-02-rencana-kelayakan.png` |
-| **Screenshot 03** | 720 x 1440 px PNG Phone (1:2) | Catatan dengan Ubah dan Hapus | `docs/assets/store/screenshot-03-catatan-ubah-hapus.png` |
-| **Screenshot 04** | 720 x 1440 px PNG Phone (1:2) | Laporan: Status BEP bulan ini | `docs/assets/store/screenshot-04-laporan-bep.png` |
-| **Screenshot 05** | 720 x 1440 px PNG Phone (1:2) | Stok per unit | `docs/assets/store/screenshot-05-stok.png` |
-| **Screenshot 06** | 720 x 1440 px PNG Phone (1:2) | Pratinjau impor Excel | `docs/assets/store/screenshot-06-impor-excel.png` |
-| **Screenshot 07** | 720 x 1440 px PNG Phone (1:2) | Sinkronisasi antar-HP | `docs/assets/store/screenshot-07-sinkronisasi.png` |
-| **Screenshot 08** | 720 x 1440 px PNG Phone (1:2) | Pusat Bantuan | `docs/assets/store/screenshot-08-pusat-bantuan.png` |
+| **Screenshot 01** | 720 x 1440 px PNG Phone (1:2) | Beranda: untung bulan ini, uang di tangan, yang belum bayar | `docs/assets/store/screenshot-01-beranda.png` |
+| **Screenshot 02** | 720 x 1440 px PNG Phone (1:2) | Laporan: untung atau rugi enam bulan, dan dari mana angkanya | `docs/assets/store/screenshot-02-laporan.png` |
+| **Screenshot 03** | 720 x 1440 px PNG Phone (1:2) | Nota penjualan | `docs/assets/store/screenshot-03-nota.png` |
+| **Screenshot 04** | 720 x 1440 px PNG Phone (1:2) | Produk: modal, harga, untung per barang, stok | `docs/assets/store/screenshot-04-produk.png` |
+| **Screenshot 05** | 720 x 1440 px PNG Phone (1:2) | Pahami usahamu: pelajaran yang bisa dicoba | `docs/assets/store/screenshot-05-pahami-usahamu.png` |
+| **Screenshot 06** | 720 x 1440 px PNG Phone (1:2) | Catatan per hari; ketuk untuk mengubah atau menghapus | `docs/assets/store/screenshot-06-catatan.png` |
+| **Screenshot 07** | 720 x 1440 px PNG Phone (1:2) | Rencana usaha: cukupkah target penjualannya | `docs/assets/store/screenshot-07-rencana.png` |
+| **Screenshot 08** | 720 x 1440 px PNG Phone (1:2) | Memakai Mankeu di beberapa HP | `docs/assets/store/screenshot-08-beberapa-hp.png` |
 
-Screenshots are cut from the user-guide captures by `py -I scripts/make_store_screenshots.py` (after `scripts/capture_module_screenshots.ps1`), so they always show the current app. Play rejects a long side over twice the short side; the old 1080 x 2400 shots (2.22) and the pre-DEC-014 tablet shots were removed on 2026-10-22.
+Screenshots come from the running app: `scripts/capture_help_screenshots.ps1` and `scripts/walk_guide.py`, then `py -I scripts/make_store_screenshots.py`, so they always show the current app. Play rejects a long side over twice the short side; the old 1080 x 2400 shots (2.22) and the pre-DEC-014 tablet shots were removed on 2026-10-22.
 
 ---
 

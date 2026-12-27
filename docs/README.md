@@ -1,6 +1,6 @@
 # Peta Dokumentasi Mankeu
 
-Dokumen di folder ini menggambarkan aplikasi sebagaimana adanya (Room schema 12, versi 0.1.0). Dokumen lama yang sudah tidak berlaku ada di [`archive/`](archive/README.md).
+Dokumen di folder ini menggambarkan aplikasi sebagaimana adanya (Room schema 15, versi 0.1.0). Dokumen lama yang sudah tidak berlaku ada di [`archive/`](archive/README.md).
 
 ## Mulai dari sini
 
@@ -19,6 +19,7 @@ Dokumen di folder ini menggambarkan aplikasi sebagaimana adanya (Room schema 12,
 | [`V1_IMPLEMENTATION_SPEC.md`](V1_IMPLEMENTATION_SPEC.md) | Cakupan V1: alur, laporan, kontrak Excel dan cadangan |
 | [`DOMAIN_MODEL.md`](DOMAIN_MODEL.md) | Entitas, aturan koreksi, kebijakan jurnal |
 | [`diagrams/`](diagrams/README.md) | ERD, arsitektur, use case, alur, state, sequence (Mermaid) |
+| [`design/DASAR_DESAIN.md`](design/DASAR_DESAIN.md) | Pertanyaan yang dijawab tiap layar, alasan desain, dan literatur UMKM |
 | [`design/`](design/) | Dokumen desain fitur (rencana usaha dan BEP) |
 | [`UX_AND_ACCESSIBILITY.md`](UX_AND_ACCESSIBILITY.md) | Prinsip UX, warna, sentuhan, tooltip, getar |
 | [`ROADMAP.md`](ROADMAP.md) | Status workstream dan langkah berikutnya |
@@ -52,9 +53,9 @@ Dokumen di folder ini menggambarkan aplikasi sebagaimana adanya (Room schema 12,
 
 ## Pengguna dan bantuan
 
-- [`panduan/PANDUAN_PENGGUNAAN_MANKEU.md`](panduan/PANDUAN_PENGGUNAAN_MANKEU.md): panduan penggunaan untuk pemilik usaha.
+- [`panduan/PANDUAN_PENGGUNAAN_MANKEU.md`](panduan/PANDUAN_PENGGUNAAN_MANKEU.md): panduan untuk pemilik usaha; versi interaktifnya [`panduan/index.html`](panduan/index.html).
 - [`simulasi/SKENARIO_SIMULASI_DEMO.md`](simulasi/SKENARIO_SIMULASI_DEMO.md): naskah simulasi demo dengan angka yang harus muncul di layar.
-- [`guide/help_strings.py`](guide/help_strings.py): sumber teks tur dan Pusat Bantuan (ID/EN).
+- [`guide/help_strings.py`](guide/help_strings.py): sumber teks Bantuan (ID/EN); [`guide/build_panduan.py`](guide/build_panduan.py) membuat kedua panduan di atas dari teks yang sama.
 
 ## Riset dan bukti
 

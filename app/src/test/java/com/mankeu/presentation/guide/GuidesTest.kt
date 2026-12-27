@@ -59,6 +59,27 @@ class GuidesTest {
         assertTrue(HelpGroup.entries.all { group -> HelpArticle.entries.any { it.group == group } })
     }
 
+    /** The coach names real buttons, so a renamed button must rename itself in the practice too (DEC-061). */
+    @Test
+    fun `every button named in the practice exists on the screen`() {
+        val buttons = mapOf(
+            "practice_capital" to listOf("nav_entry", "fab_record", "fab_capital", "action_save"),
+            "practice_product" to listOf("nav_products", "products_add", "editor_kind_traded"),
+            "practice_buy" to listOf("nav_home", "home_quick_buy"),
+            "practice_sell" to listOf("nav_home", "home_quick_sell", "sale_paid_full", "action_save"),
+            "practice_owed" to listOf("home_quick_sell", "sale_paid_none"),
+            "practice_cost" to listOf("nav_entry", "fab_record", "fab_other_out", "action_save"),
+            "practice_report" to listOf("nav_reports"),
+            "practice_report_done" to listOf("report_why_differs"),
+        )
+        for (dir in listOf("values", "values-en")) {
+            val texts = Regex("""<string name="(\w+)"[^>]*>(.*?)</string>""").findAll(File("src/main/res/$dir/strings.xml").readText()).associate { it.groupValues[1] to it.groupValues[2] }
+            for ((step, names) in buttons) for (name in names) {
+                assertTrue("$dir/$step does not name ${texts[name]}", texts.getValue(name) in texts.getValue(step))
+            }
+        }
+    }
+
     /** The lesson must not teach a sum that does not add up: money + goods + debts = start + profit − taken. */
     @Test
     fun `every step of the money story adds up`() {

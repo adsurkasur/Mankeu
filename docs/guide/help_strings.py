@@ -36,6 +36,32 @@ t("help_group_report", "Laporan", "Reports")
 t("help_group_data", "Data dan cadangan", "Data and backup")
 t("help_group_faq", "Kenapa ...?", "Why ...?")
 
+# --- Practice stall (guide/Practice.kt): one step on the real screen, then what it did ------------
+t("practice_business", "Warung latihan", "Practice stall")
+t("practice_offer", "Coba dulu di warung latihan", "Try it first in a practice stall")
+t("practice_offer_hint", "Dipandu langkah demi langkah di layar aslinya. Catatan usahamu tidak berubah.", "Guided step by step on the real screens. Your own records stay as they are.")
+t("practice_step_of", "Latihan %1$d dari %2$d", "Practice %1$d of %2$d")
+t("practice_close", "Keluar dari latihan", "Leave the practice")
+t("practice_back", "Ketuk × di atas untuk keluar dari latihan.", "Tap × at the top to leave the practice.")
+t("practice_skip", "Lewati", "Skip")
+t("practice_same", "tetap", "no change")
+t("practice_finish", "Mulai catat usahaku", "Start my own records")
+t("practice_out_of_reach", "Berkas dan pengaturan tidak ada di warung latihan.", "Files and settings are not part of the practice stall.")
+t("practice_capital", "Pagi ini ada uang Rp500.000 di laci. Buka Catatan, ketuk Catat, pilih Modal & ambil pribadi, isi jumlahnya, lalu Simpan.", "This morning there is Rp500.000 in the drawer. Open Records, tap Record, choose Capital & personal use, fill in the amount, then Save.")
+t("practice_capital_done", "Uang bertambah, untung tidak. Modal itu uangmu sendiri, bukan hasil jualan.", "The money went up, the profit did not. That money is your own, not earned from selling.")
+t("practice_product", "Kamu mau menjual air botol. Buka Produk, ketuk Tambah produk, pilih Dibeli untuk dijual, lalu isi nama, satuan botol, dan harga jual Rp5.000.", "You want to sell bottled water. Open Products, tap Add product, choose Bought for resale, then fill in the name, the unit botol and a price of Rp5.000.")
+t("practice_product_done", "Barangnya terdaftar, stoknya masih kosong. Belum ada uang yang bergerak.", "The product is listed, its stock is still empty. No money has moved yet.")
+t("practice_buy", "Isi stoknya. Buka Beranda, ketuk Belanja, pilih Air Botol, lalu isi jumlah 40 dan total Rp120.000.", "Fill the shelf. Open Home, tap Buy, pick the water, then fill in a quantity of 40 and a total of Rp120.000.")
+t("practice_buy_done", "Uang berkurang, untung tetap. Uangnya berubah jadi barang, dan barangnya masih ada di rak.", "The money went down, the profit did not change. The money turned into goods, and they are still on the shelf.")
+t("practice_sell", "Ada pembeli! Di Beranda ketuk Jual, isi 20 botol, biarkan Lunas, lalu Simpan.", "A customer! On Home tap Sell, fill in 20 bottles, leave it Paid, then Save.")
+t("practice_sell_done", "Untung baru muncul sekarang: uang dari pembeli dikurangi modal barang yang laku. Karena itu uang yang masuk lebih besar daripada untungnya.", "Only now there is profit: what the customer paid minus the cost of what was sold. That is why more money came in than you earned.")
+t("practice_owed", "Bu Siti mengambil 10 botol, bayarnya nanti. Ketuk Jual, pilih Belum dibayar, lalu tulis namanya sebagai pelanggan.", "Bu Siti takes 10 bottles and pays later. Tap Sell, choose Not paid, then write her name as the customer.")
+t("practice_owed_done", "Untung naik, uang tetap. Uangnya masih di Bu Siti, dan namanya tampil di Beranda sampai lunas.", "The profit went up, the money did not. Bu Siti still has it, and her name stays on Home until it is paid.")
+t("practice_cost", "Bayar listrik Rp20.000. Di Catatan ketuk Catat, pilih Uang keluar lain, isi jumlahnya, lalu Simpan.", "Pay Rp20.000 for electricity. In Records tap Record, choose Other money out, fill in the amount, then Save.")
+t("practice_cost_done", "Ini biaya, jadi uang dan untung sama-sama berkurang.", "This is a cost, so the money and the profit both went down.")
+t("practice_report", "Buka Laporan dan baca dari atas ke bawah.", "Open Reports and read it from top to bottom.")
+t("practice_report_done", "Di sini terlihat untung atau rugi, uangnya ke mana, dan harus jualan berapa. Kalau uang di laci tidak sama dengan untung, buka Kenapa beda dengan untung?", "Here you see profit or loss, where the money went, and how much you must sell. When the drawer and the profit differ, open Why does it differ from the profit?")
+
 # --- Lessons (guide/Lessons.kt): the owner plays with the numbers -------------------------------
 t("learn_next", "Lanjut", "Next")
 t("learn_back", "Mundur", "Back")
@@ -167,20 +193,20 @@ art("learn_personal",
      "Keep two drawers: one for the business, one for home. Try these four examples."),
     (["Simpan uang usaha di tempat sendiri: laci, dompet, atau rekening lain.",
       "Tentukan gaji untuk dirimu, lalu ambil sebesar itu saja.",
-      "Setiap kali mengambil atau menambah uang, catat lewat Catat, lalu Modal & ambil pribadi."],
+      "Setiap kali mengambil atau menambah uang, buka Catatan dan ketuk Catat, lalu Modal & ambil pribadi."],
      ["Keep business money in its own place: a drawer, a wallet or another account.",
       "Decide your own pay, then take only that much.",
-      "Each time you take or add money, record it with Record, then Capital & personal use."]))
+      "Each time you take or add money, open Records and tap Record, then Capital & personal use."]))
 
 art("record_income",
     ("Mencatat penjualan", "Recording a sale"),
     ("Penjualan dicatat dengan nota. Stok berkurang dan untungnya langsung dihitung.",
      "Sales are recorded as a note. Stock goes down and the profit is worked out right away."),
-    (["Ketuk Catat, lalu Nota penjualan. Di Beranda, cukup ketuk Jual.",
+    (["Di Beranda ketuk Jual. Dari Catatan: ketuk Catat, lalu Nota penjualan.",
       "Pilih barangnya dan isi jumlahnya. Barang yang belum didaftarkan bisa ditulis lewat Tambah barang atau jasa.",
       "Belum dibayar? Pilih Belum dibayar atau Sebagian, lalu pilih pelanggannya.",
       "Periksa totalnya, lalu ketuk Simpan."],
-     ["Tap Record, then Sales note. On Home, just tap Sell.",
+     ["On Home tap Sell. From Records: tap Record, then Sales note.",
       "Pick the item and fill in the quantity. Something not listed yet can be typed with Add goods or a service.",
       "Not paid yet? Choose Unpaid or Partly paid, then pick the customer.",
       "Check the total, then tap Save."]))
@@ -188,21 +214,21 @@ art("record_expense",
     ("Mencatat belanja dan biaya", "Recording purchases and costs"),
     ("Belanja adalah membeli bahan atau barang untuk dijual lagi, jadi stoknya bertambah. Biaya lain seperti sewa dan listrik dicatat sebagai uang keluar lain.",
      "A purchase buys materials or goods to sell again, so stock goes up. Other costs such as rent and power are recorded as other money out."),
-    (["Belanja: ketuk Catat, lalu Belanja. Pilih yang dibeli, isi jumlah dan totalnya.",
-      "Biaya lain: ketuk Catat, lalu Uang keluar lain. Isi jumlah dan kategorinya.",
+    (["Belanja: di Beranda ketuk Belanja. Pilih yang dibeli, isi jumlah dan totalnya.",
+      "Biaya lain: di Catatan ketuk Catat, lalu Uang keluar lain. Isi jumlah dan kategorinya.",
       "Alat yang dipakai lama: pilih kategori alat. Harganya dibagi per bulan, jadi untung sebulan tidak langsung jatuh."],
-     ["Purchase: tap Record, then Purchase. Pick what you bought, fill in the quantity and total.",
-      "Other costs: tap Record, then Other money out. Fill in the amount and category.",
+     ["Purchase: on Home tap Buy. Pick what you bought, fill in the quantity and total.",
+      "Other costs: in Records tap Record, then Other money out. Fill in the amount and category.",
       "Tools you use for long: choose the tools category. The price is spread per month, so one month's profit does not collapse."]))
 art("record_capital",
     ("Menambah modal dan mengambil untuk pribadi", "Adding capital and taking personal money"),
     ("Uang pribadi yang masuk ke usaha, dan uang usaha yang kamu pakai sendiri, mengubah uang di tangan tetapi tidak mengubah untung.",
      "Personal money put into the business, and business money you use yourself, change the money on hand but not the profit."),
-    (["Ketuk Catat, lalu Modal & ambil pribadi.",
+    (["Buka Catatan, ketuk Catat, lalu Modal & ambil pribadi.",
       "Pilih Tambah modal sendiri atau Ambil untuk pribadi.",
       "Isi jumlahnya, lalu Simpan."],
-     ["Tap Record, then Capital & personal use.",
-      "Choose Add own capital or Take for personal use.",
+     ["Open Records, tap Record, then Capital & personal use.",
+      "Choose Add own money or Take out for personal use.",
       "Fill in the amount, then Save."]))
 art("record_count",
     ("Mencocokkan uang di laci", "Comparing the money in the drawer"),
@@ -391,11 +417,11 @@ art("faq_cash",
     ("Kenapa uangnya minus?", "Why is my money negative?"),
     ("Biasanya karena uang yang sudah ada sebelum mulai mencatat belum dimasukkan. Mankeu hanya tahu uang yang kamu catat.",
      "Usually the money you had before you started recording was never entered. Mankeu only knows the money you record."),
-    (["Ketuk Catat, lalu Modal & ambil pribadi.",
+    (["Buka Catatan, ketuk Catat, lalu Modal & ambil pribadi.",
       "Pilih Tambah modal sendiri dan isi uang yang ada saat mulai.",
       "Pakai tanggal sebelum catatan pertama. Untungmu tidak berubah."],
-     ["Tap Record, then Capital & personal use.",
-      "Choose Add own capital and fill in the money you started with.",
+     ["Open Records, tap Record, then Capital & personal use.",
+      "Choose Add own money and fill in the money you started with.",
       "Use a date before the first record. Your profit does not change."]))
 art("faq_import",
     ("Kenapa file Excel ditolak?", "Why was my Excel file rejected?"),

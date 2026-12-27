@@ -252,7 +252,12 @@ internal fun TradePurchaseSheet(
         if (quantityTouched && parsed == null) Text(stringResource(R.string.form_need_quantity), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         MoneyInput(label = stringResource(R.string.trade_total), value = amount, onValueChange = { amount = it }, isError = amountTouched && (amount == null || amount!! <= 0),
             fieldModifier = Modifier.focusRequester(amountFocus).onFocusChanged { if (amountFocused && !it.isFocused) amountTouched = true; amountFocused = it.isFocused },
-            supportingText = if (amountTouched && (amount == null || amount!! <= 0)) ({ Text(stringResource(R.string.trade_need_amount)) }) else null)
+            supportingText = when {
+                amountTouched && (amount == null || amount!! <= 0) -> ({ Text(stringResource(R.string.trade_need_amount)) })
+                // The price per piece shows a mistyped total at once.
+                parsed != null && (amount ?: 0) > 0 -> ({ Text(stringResource(R.string.purchase_material_detail, amount!!.toBigDecimal().divide(parsed, 0, java.math.RoundingMode.HALF_UP).toLong().toRupiah(), record.product.unit)) })
+                else -> null
+            })
         DateField(value = date, label = stringResource(R.string.entry_date), onValueChange = { date = it })
     }
     if (confirmDelete && existing != null && onDelete != null) {

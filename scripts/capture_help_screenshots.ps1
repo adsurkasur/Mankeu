@@ -13,12 +13,14 @@ $result | Select-Object -Last 3
 if (-not ($result -match "OK \(1 test\)")) { throw "Screenshot test failed" }
 
 $target = "app\src\main\res\drawable-nodpi"
-New-Item -ItemType Directory -Force $target | Out-Null
+# Full-size copies for scripts\make_store_screenshots.py; not committed.
+$large = "app\build\guide-shots"
+New-Item -ItemType Directory -Force $target, $large | Out-Null
 $files = & $adb shell run-as com.mankeu ls files/help
 foreach ($name in $files) {
     $name = $name.Trim()
-    if (-not $name.EndsWith(".webp")) { continue }
-    $out = Join-Path $target $name
+    if ($name -notmatch "\.(webp|png)$") { continue }
+    $out = Join-Path $(if ($name.EndsWith(".png")) { $large } else { $target }) $name
     # exec-out keeps the bytes binary; PowerShell redirection would re-encode them.
     cmd /c "`"$adb`" exec-out run-as com.mankeu cat files/help/$name > `"$out`""
     "{0,-40} {1,8:N0} bytes" -f $name, (Get-Item $out).Length

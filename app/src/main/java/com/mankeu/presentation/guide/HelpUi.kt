@@ -30,12 +30,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mankeu.R
+import com.mankeu.presentation.components.MankeuBottomSheet
 
 /** Opens an article in Pusat Bantuan from anywhere (empty states). Provided by `MankeuApp`. */
 val LocalOpenHelp = staticCompositionLocalOf<(HelpArticle) -> Unit> { {} }
@@ -86,6 +85,7 @@ fun HelpCenter(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             )
         }
+        if (query.isBlank()) item { PracticeOffer() }
         if (matches.isEmpty()) {
             item { Text(stringResource(R.string.help_search_empty), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
@@ -226,13 +226,7 @@ fun HelpSheet(
     onOpenArticle: (HelpArticle) -> Unit,
     onOpenCenter: () -> Unit,
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        sheetGesturesEnabled = false,
-        dragHandle = null,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-    ) {
+    MankeuBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

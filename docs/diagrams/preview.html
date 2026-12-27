@@ -61,7 +61,11 @@
     financial_events ||--|| journal_entries : &quot;CASCADE&quot;
     journal_entries ||--|{ postings : &quot;CASCADE&quot;
     projects ||--o{ products : &quot;CASCADE&quot;
-    products ||--o{ product_cost_components : &quot;CASCADE&quot;
+    products ||--o{ product_units : &quot;CASCADE&quot;
+    products ||--o{ product_recipe_lines : &quot;CASCADE&quot;
+    products ||--o{ product_movements : &quot;CASCADE&quot;
+    stock_items ||..o{ product_recipe_lines : &quot;stockItemId logis&quot;
+    stock_items ||..o{ financial_events : &quot;stockItemId logis (bahan dibeli)&quot;
     businesses ||--o{ stock_items : &quot;CASCADE&quot;
     stock_items ||--o{ stock_movements : &quot;CASCADE&quot;
     import_batches ||--o{ import_notices : &quot;CASCADE&quot;
@@ -121,7 +125,7 @@
 
     budget_items {
         string id PK
-        string bookId FK &quot;buku Proyeksi&quot;
+        string bookId FK &quot;buku Rencana&quot;
         string categoryId FK
         string name
         string normalizedName
@@ -162,6 +166,7 @@
         string productId &quot;logis&quot;
         string costNature
         int usefulLifeMonths
+        string stockItemId &quot;logis, bahan yang dibeli&quot;
         string importBatchId &quot;logis&quot;
         string cashFlowRole &quot;OPERATING INVESTING FINANCING&quot;
         long createdAtEpochMillis &quot;tetap saat Ubah&quot;
@@ -186,9 +191,9 @@
         string id PK
         string projectId FK
         string name
-        string unit
-        long priceRupiah
-        string targetPerMonthText
+        string unit &quot;satuan dasar&quot;
+        string batchYieldText &quot;hasil satu batch, default 1&quot;
+        string targetPerMonthText &quot;dalam satuan jual utama&quot;
         int sellFromMonth &quot;1 = bulan pertama rencana&quot;
         int sortOrder
         boolean archived
@@ -197,13 +202,34 @@
         long updatedAtEpochMillis
     }
 
-    product_cost_components {
+    product_units {
+        string id PK &quot;produk lama: &lt;productId&gt;-u0&quot;
+        string productId FK
+        string name
+        string contentText &quot;isi dalam satuan dasar&quot;
+        long priceRupiah
+        int sortOrder &quot;0 = satuan utama&quot;
+    }
+
+    product_recipe_lines {
         string id PK
         string productId FK
         string name
-        long amountRupiah
-        string yieldText &quot;hasil per biaya&quot;
+        string stockItemId &quot;logis, bahan&quot;
+        string quantityText &quot;per batch&quot;
+        long amountRupiah &quot;biaya bebas per batch&quot;
         int sortOrder
+    }
+
+    product_movements {
+        string id PK
+        string productId FK
+        string movementType &quot;PRODUCTION / ADJUSTMENT&quot;
+        string quantityText &quot;satuan dasar&quot;
+        string batchesText
+        long dateEpochDay
+        string notes
+        long createdAtEpochMillis
     }
 
     stock_items {
@@ -302,14 +328,14 @@
 2. **Jurnal selalu seimbang.** Setiap event memiliki tepat satu `journal_entries` (unik pada `sourceEventId`). Debit dan kredit diperiksa di `insertEventAndJournal` sebelum baris ditulis, di dalam transaksi yang sama.
 3. **Kas murni (DEC-011).** Hanya lima jenis event kas: uang yang benar-benar berpindah.
 4. **Ubah dan Hapus (DEC-019).** `updateEvent` mengganti event di tempat: id, `importBatchId`, dan `createdAtEpochMillis` dipertahankan, jurnal dan posting dibangun ulang. `deleteEvent` menghapus event, dan jurnal serta posting ikut terhapus lewat `CASCADE`. Tidak ada lagi status atau kolom pembalikan.
-5. **Rencana usaha (DEC-014, DEC-017).** Produk dan komponen biaya per unit milik unit (`projects`). Biaya tetap, biaya sekali, aset, dan modal rencana adalah `budget_items` di buku Proyeksi.
+5. **Rencana usaha (DEC-014, DEC-017).** Produk dan komponen biaya per unit milik unit (`projects`). Biaya tetap, biaya sekali, aset, dan modal rencana adalah `budget_items` di buku Rencana.
 6. **Stok per unit (DEC-017).** `stock_items.projectId` NULL berarti dipakai bersama semua unit. Nama unik di antara barang yang terlihat oleh satu unit.
 7. **Impor dan pembatalannya.** Duplikat boleh diimpor ulang dengan peringatan (`hasImported` hanya menghitung batch `COMMITTED`). `undoImportBatch` menghapus event batch, mengarsipkan RAB-nya, menghapus produk dan stoknya, lalu menandai batch `REVERSED` sebagai riwayat.
 8. **Migrasi.** `MIGRATION_10_11` menjalankan `ReversalCleanup` (menghapus setiap pasangan pembalikan beserta jurnalnya, meninggalkan satu notice SYSTEM), lalu membangun ulang `financial_events` dan `journal_entries` tanpa kolom pembalikan dan membuat ulang trigger sinkronisasi. Tidak ada migrasi destruktif.</script>
 </section>
 <section id="02_architecture_diagram" class="card">
 <h2>Arsitektur Sistem Mankeu</h2>
-<script type="text/markdown">Aplikasi native Android yang **offline-first**: semua data keuangan tinggal di Room SQLite **schema 11** di perangkat. Firebase Auth dan Google Drive hanya dipakai untuk cadangan terenkripsi opsional dan kerangka sinkronisasi (DEC-013, belum tersambung ke UI).
+<script type="text/markdown">Aplikasi native Android yang **offline-first**: semua data keuangan tinggal di Room SQLite **schema 15** di perangkat. Firebase Auth dan Google Drive hanya dipakai untuk cadangan terenkripsi opsional dan sinkronisasi antar-HP terenkripsi (DEC-013, DEC-024).
 
 ## 1. Lapisan dan dependensi
 
@@ -322,8 +348,8 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
 
     subgraph presentation [&quot;Presentasi: Jetpack Compose dan Material 3&quot;]
         shell[&quot;MankeuApp&lt;br/&gt;collectAsStateWithLifecycle&quot;]
-        screens[&quot;Beranda, Catatan, Stok, Laporan&lt;br/&gt;Overlay Data, Pengaturan, Pusat Bantuan&quot;]
-        vicoChart[&quot;CashFlowChart&lt;br/&gt;Vico 3.2.3&quot;]
+        screens[&quot;Beranda, Catatan, Produk, Laporan&lt;br/&gt;Overlay Data, Pengaturan, Pusat Bantuan&quot;]
+        monthBars[&quot;MonthBars&lt;br/&gt;batang enam bulan&quot;]
     end
 
     subgraph stateLayer [&quot;State&quot;]
@@ -332,14 +358,14 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
 
     subgraph domainLayer [&quot;Domain: Kotlin murni, tanpa androidx&quot;]
         ledgerPolicy[&quot;LedgerPolicy&lt;br/&gt;journalFor, jurnal seimbang&quot;]
-        calculators[&quot;PostingReportCalculator&lt;br/&gt;MonthlyCashFlowCalculator&lt;br/&gt;PlanCalculator, ActualBepCalculator&lt;br/&gt;StockCalculation&quot;]
+        calculators[&quot;PostingReportCalculator&lt;br/&gt;MonthlyCashFlowCalculator&lt;br/&gt;PlanCalculator, ProfitCalculator, MonthlySummary&lt;br/&gt;StockCalculation&quot;]
         txCalc[&quot;TransactionCalculation&lt;br/&gt;kuantitas BigDecimal, rupiah Long&quot;]
     end
 
     subgraph dataLayer [&quot;Data: Room&quot;]
         repository[&quot;FinanceRepository&lt;br/&gt;satu corong semua penulisan&lt;br/&gt;recordEvent, updateEvent, deleteEvent&lt;br/&gt;commitImport, undoImportBatch&quot;]
         dao[&quot;FinanceDao&lt;br/&gt;proyeksi sempit dan agregasi SQL&quot;]
-        database[(&quot;AppDatabase schema 11&quot;)]
+        database[(&quot;AppDatabase schema 15&quot;)]
     end
 
     subgraph ioLayer [&quot;Subsistem I/O&quot;]
@@ -347,14 +373,14 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
         exporters[&quot;FinanceWorkbookExporter&lt;br/&gt;templat kosong sama dengan ekspor&lt;br/&gt;FinancePdfExporter&quot;]
         backupManager[&quot;EncryptedBackupManager&lt;br/&gt;PBKDF2-HMAC-SHA256 dan AES-256-GCM&quot;]
         driveClient[&quot;GoogleDriveBackupClient&lt;br/&gt;HttpURLConnection dan org.json&quot;]
-        authManager[&quot;FirebaseAuthManager&quot;]
-        syncFramework[&quot;SyncEngine dan SyncCoordinator&lt;br/&gt;trigger ke sync_outbox&lt;br/&gt;belum dipanggil UI&quot;]
+        authManager[&quot;GoogleIdentity&quot;]
+        syncFramework[&quot;SyncController, SyncEngine, SyncCoordinator&lt;br/&gt;trigger ke sync_outbox saat sync menyala&lt;br/&gt;otomatis + tombol (DEC-024)&quot;]
     end
 
     appContainer --&gt; mainActivity
     mainActivity --&gt; viewModel
     shell --&gt; screens
-    screens --&gt; vicoChart
+    screens --&gt; monthBars
     shell --&gt; viewModel
     viewModel --&gt; repository
     viewModel --&gt; importer
@@ -383,21 +409,20 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
     widthCheck --&gt;|&quot;ya&quot;| appRail[&quot;AppRail&quot;]
     widthCheck --&gt;|&quot;ya&quot;| mainScaffoldWide[&quot;MainScaffold&quot;]
     widthCheck --&gt;|&quot;tidak&quot;| mainScaffold[&quot;MainScaffold&lt;br/&gt;NavigationBar 4 destinasi&lt;br/&gt;RecordSpeedDial di Beranda dan Catatan&quot;]
-    mainScaffold --&gt; scopeHeader[&quot;ScopeHeader&lt;br/&gt;ScopeSummary dan tombol mode buku&quot;]
+    mainScaffold --&gt; scopeHeader[&quot;ScopeHeader&lt;br/&gt;nama usaha dan menu Lainnya&quot;]
     mainScaffold --&gt; screenContent[&quot;ScreenContent&quot;]
     mainScaffoldWide --&gt; screenContent
     screenContent --&gt; homeScreen[&quot;HomeScreen&quot;]
-    screenContent --&gt; entryScreen[&quot;EntryScreen di Realisasi&lt;br/&gt;formulir, cari, saring Semua Masuk Keluar&quot;]
-    screenContent --&gt; planScreen[&quot;PlanScreen di Proyeksi&lt;br/&gt;produk, biaya, periode&quot;]
-    screenContent --&gt; stockScreen[&quot;StockScreen&lt;br/&gt;barang unit dan bersama&quot;]
-    screenContent --&gt; reportsScreen[&quot;ReportsScreen&lt;br/&gt;Laba Rugi dan Arus Kas, Kelayakan dan BEP,&lt;br/&gt;Uang vs rencana&quot;]
-    homeScreen --&gt; metricCards[&quot;SimpleMetricCard&lt;br/&gt;read-out tanpa klik&quot;]
-    homeScreen --&gt; planCards[&quot;PlanFeasibilityCard&lt;br/&gt;ActualMonthCard, StockCard&quot;]
-    entryScreen --&gt; ledgerCard[&quot;EventCard&lt;br/&gt;Ubah dan Hapus, 48dp&quot;]
-    reportsScreen --&gt; monthlyChart[&quot;MonthlyCashFlowChart&quot;]
+    screenContent --&gt; entryScreen[&quot;EntryScreen&lt;br/&gt;daftar per hari, cari, saring&quot;]
+    homeScreen --&gt; planScreen[&quot;PlanScreen&lt;br/&gt;target, biaya, alat, modal&quot;]
+    screenContent --&gt; stockScreen[&quot;ProductsScreen&lt;br/&gt;barang jualan dan bahan&quot;]
+    screenContent --&gt; reportsScreen[&quot;ReportsScreen&lt;br/&gt;satu bulan, lima pertanyaan&quot;]
+    homeScreen --&gt; metricCards[&quot;ProfitCard&lt;br/&gt;ketuk untuk Laporan&quot;]
+    homeScreen --&gt; planCards[&quot;CashCountSheet&lt;br/&gt;cocokkan uang&quot;]
+    entryScreen --&gt; ledgerCard[&quot;Baris catatan&lt;br/&gt;ketuk untuk ubah atau hapus&quot;]
+    reportsScreen --&gt; monthlyChart[&quot;MonthBars&quot;]
     mankeuApp --&gt; scopeSheet[&quot;ManageScopeSheet&quot;]
     mankeuApp --&gt; restoreDialog[&quot;RestorePreviewDialog&quot;]
-    mankeuApp --&gt; spotlightTour[&quot;SpotlightTour&quot;]
     mankeuApp --&gt; feedbackProvider[&quot;CompositionLocal LocalFeedback&lt;br/&gt;MankeuFeedback&quot;]
 
     subgraph tooltipLayer [&quot;MankeuTooltip: TooltipBox dan PlainTooltip&quot;]
@@ -443,17 +468,17 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
 </section>
 <section id="03_use_case_diagram" class="card">
 <h2>Use Case Diagram - Mankeu</h2>
-<script type="text/markdown">Mankeu adalah aplikasi satu pengguna tanpa peran atau hak akses bertingkat: satu pemilik usaha mengelola seluruh buku di perangkatnya. Aktor lain adalah sistem eksternal. Diselaraskan dengan kode pada Room **schema 11** (DEC-011 sampai DEC-019).</script>
+<script type="text/markdown">Mankeu adalah aplikasi satu pengguna tanpa peran atau hak akses bertingkat: satu pemilik usaha mengelola seluruh buku di perangkatnya. Aktor lain adalah sistem eksternal. Diselaraskan dengan kode pada Room **schema 12** (DEC-011 sampai DEC-019).</script>
 <pre class="mermaid" data-source="03_use_case_diagram.md #1">flowchart LR
     owner[&quot;Pemilik usaha kecil&quot;]
     workbookFile[&quot;Berkas Excel templat Mankeu&quot;]
     googleDrive[&quot;Google Drive appDataFolder&quot;]
-    firebaseAuth[&quot;Firebase Auth&quot;]
+    firebaseAuth[&quot;Akun Google&quot;]
 
     subgraph mankeuSystem [&quot;Aplikasi Mankeu&quot;]
         subgraph scopeModule [&quot;1. Lingkup dan buku&quot;]
             ucScope[&quot;Kelola usaha dan unit&quot;]
-            ucMode[&quot;Beralih buku Proyeksi atau Realisasi&quot;]
+            ucMode[&quot;Beralih buku Rencana atau Realisasi&quot;]
             ucCategory[&quot;Kelola kategori dan sifat biaya&quot;]
         end
 
@@ -534,7 +559,7 @@ Dependensi dirakit secara manual di `MankeuApplication` (pola *manual dependency
     googleDrive -.-&gt;|&quot;unduh&quot;| ucRestore
     firebaseAuth -.-&gt;|&quot;identitas untuk Drive&quot;| ucBackup
     ucErase -.-&gt;|&quot;hapus folder aplikasi&quot;| googleDrive
-    ucErase -.-&gt;|&quot;hapus akun&quot;| firebaseAuth</pre>
+    ucErase -.-&gt;|&quot;cabut izin&quot;| firebaseAuth</pre>
 <script type="text/markdown">| Use case | Tujuan bagi pemilik usaha |
 | --- | --- |
 | Catat uang masuk atau keluar | Mengganti buku kas tulis dengan beberapa ketukan. Kategori menentukan jenisnya (pemasukan, pengeluaran, setoran modal, ambil pribadi, beli aset), tanpa istilah debit dan kredit. |
@@ -549,7 +574,7 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
 </section>
 <section id="04_class_diagram" class="card">
 <h2>Class Diagram - Domain, Data, dan Presentasi Mankeu</h2>
-<script type="text/markdown">Nama kelas, properti, dan metode di bawah ini sama dengan kode sumber pada Room **schema 11**. Hanya anggota yang relevan bagi alur bisnis yang ditampilkan.</script>
+<script type="text/markdown">Nama kelas, properti, dan metode di bawah ini sama dengan kode sumber pada Room **schema 15**. Hanya anggota yang relevan bagi alur bisnis yang ditampilkan.</script>
 <pre class="mermaid" data-source="04_class_diagram.md #1">classDiagram
     direction LR
 
@@ -665,9 +690,14 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
         +analyse(inputs) PlanAnalysis
         +schedule(months, inputs) List~MonthlyCashFlow~
     }
-    class ActualBepCalculator {
+    class ProfitCalculator {
         &lt;&lt;object&gt;&gt;
-        +analyse(products, actual) ActualMonthAnalysis
+        +month(month, sales, otherIncome, expenses, assets) MonthProfit
+    }
+    class MonthlySummary {
+        +MonthProfit profit
+        +Long cashChangeRupiah
+        +all(inputs, postings, through) List~MonthlySummary~
     }
     class StockCalculation {
         &lt;&lt;object&gt;&gt;
@@ -781,24 +811,22 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
 </section>
 <section id="05_user_flow_diagram" class="card">
 <h2>User Flow Diagram - Mankeu</h2>
-<script type="text/markdown">Alur navigasi sesuai `MankeuApp` pada Room **schema 11**: empat destinasi di `NavigationBar` (atau `AppRail` pada layar lebar), tiga overlay yang dibuka dari bar atas, dan satu bottom sheet lingkup.</script>
+<script type="text/markdown">Alur navigasi sesuai `MankeuApp` pada Room **schema 15**: empat destinasi di `NavigationBar` (atau `AppRail` pada layar lebar), tiga overlay yang dibuka dari bar atas, dan satu bottom sheet lingkup.</script>
 <pre class="mermaid" data-source="05_user_flow_diagram.md #1">flowchart TD
     launch([&quot;Buka aplikasi&quot;]) --&gt; workspace{&quot;currentWorkspace menemukan usaha dan unit?&quot;}
     workspace --&gt;|&quot;belum ada&quot;| addBusiness[&quot;Tambah usaha&lt;br/&gt;kategori dasar ikut dibuat&quot;]
-    addBusiness --&gt; addProject[&quot;Tambah unit&lt;br/&gt;buku Proyeksi dan Realisasi ikut dibuat&quot;]
+    addBusiness --&gt; addProject[&quot;Unit Utama dibuat otomatis&lt;br/&gt;buku Rencana dan Realisasi ikut dibuat&quot;]
     addProject --&gt; home
-    workspace --&gt;|&quot;ada, pilihan terakhir diingat&quot;| home[&quot;Beranda&lt;br/&gt;kas, arus kas, BEP, stok&quot;]
+    workspace --&gt;|&quot;ada, pilihan terakhir diingat&quot;| home[&quot;Beranda&lt;br/&gt;untung, uang di tangan, yang belum bayar, stok&quot;]
 
-    home --&gt; scopeHeader[&quot;ScopeHeader&quot;]
-    scopeHeader --&gt;|&quot;ketuk ringkasan&quot;| scopeSheet[&quot;ManageScopeSheet&lt;br/&gt;ganti, tambah, ubah, hapus atau arsipkan&quot;]
-    scopeHeader --&gt;|&quot;tombol mode&quot;| modeChoice{&quot;Buku aktif&quot;}
-    modeChoice --&gt;|&quot;Realisasi&quot;| actualBook[&quot;Catatan kas nyata&lt;br/&gt;warna primaryContainer&quot;]
-    modeChoice --&gt;|&quot;Proyeksi&quot;| planBook[&quot;Rencana usaha&lt;br/&gt;warna secondaryContainer&quot;]
+    home --&gt; scopeHeader[&quot;Nama usaha di atas layar&quot;]
+    scopeHeader --&gt;|&quot;ketuk&quot;| scopeSheet[&quot;Usaha dan cabang&lt;br/&gt;ganti, tambah, ubah, hapus, tampilkan lagi&quot;]
 
-    home --&gt; navBar{&quot;NavigationBar&quot;}
-    navBar --&gt;|&quot;Catatan, Realisasi&quot;| entry[&quot;Catatan&lt;br/&gt;formulir dan daftar catatan&quot;]
-    navBar --&gt;|&quot;Catatan, Proyeksi&quot;| planPage[&quot;Rencana Usaha&lt;br/&gt;produk, resep biaya, biaya tetap, aset, periode&quot;]
-    home --&gt;|&quot;speed dial Masuk atau Keluar&quot;| entry
+    home --&gt; navBar{&quot;Menu bawah&quot;}
+    navBar --&gt;|&quot;Catatan&quot;| entry[&quot;Catatan&lt;br/&gt;semua kejadian per hari&quot;]
+    home --&gt;|&quot;Rencana usaha&quot;| planPage[&quot;Rencana usaha&lt;br/&gt;target, biaya, alat, modal&quot;]
+    home --&gt;|&quot;Jual, Belanja, Produksi&quot;| entry
+    home --&gt;|&quot;Uang di tangan&quot;| count[&quot;Cocokkan uang&lt;br/&gt;selisih menjadi catatan&quot;]
     entry --&gt; entryForm[&quot;Formulir&lt;br/&gt;jumlah, keterangan, tanggal, kategori&quot;]
     entryForm --&gt; validate{&quot;Valid?&quot;}
     validate --&gt;|&quot;tidak&quot;| fieldError[&quot;Pesan galat di kolom&quot;]
@@ -807,21 +835,19 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
     saving --&gt; saved[&quot;Snackbar Tersimpan atau Diperbarui&lt;br/&gt;formulir dikosongkan&quot;]
 
     entry --&gt; recordList[&quot;Daftar catatan&lt;br/&gt;cari dan saring Semua, Masuk, Keluar&quot;]
-    recordList --&gt; eventAction{&quot;Aksi pada kartu catatan&quot;}
+    recordList --&gt; eventAction{&quot;Ketuk catatan&quot;}
     eventAction --&gt;|&quot;Ubah&quot;| editForm[&quot;Formulir terisi data catatan&lt;br/&gt;label Mengubah catatan&quot;]
     editForm --&gt; entryForm
     eventAction --&gt;|&quot;Hapus&quot;| confirmDelete{&quot;Sheet konfirmasi Hapus&quot;}
     confirmDelete --&gt;|&quot;batal&quot;| recordList
     confirmDelete --&gt;|&quot;Hapus&quot;| deleted[&quot;Catatan terhapus&lt;br/&gt;jurnal ikut terhapus&quot;]
 
-    navBar --&gt;|&quot;Stok&quot;| stock[&quot;Stok&lt;br/&gt;barang unit ini dan barang bersama&quot;]
-    stock --&gt; stockSheet[&quot;Sheet barang&lt;br/&gt;Masuk, Keluar, Opname&quot;]
+    navBar --&gt;|&quot;Produk&quot;| stock[&quot;Produk&lt;br/&gt;barang jualan, bahan, stok&quot;]
+    stock --&gt; stockSheet[&quot;Catat stok, produksi, hitung ulang&quot;]
 
-    navBar --&gt;|&quot;Laporan&quot;| reports[&quot;Laporan&quot;]
-    reports --&gt; reportTabs{&quot;Tab&quot;}
-    reportTabs --&gt;|&quot;Laba Rugi dan Arus Kas&quot;| summaryTab[&quot;Laba rugi, arus kas, grafik bulanan&quot;]
-    reportTabs --&gt;|&quot;Kelayakan dan BEP&quot;| feasibilityTab[&quot;BEP unit dan rupiah, kebutuhan modal&quot;]
-    reportTabs --&gt;|&quot;Uang vs rencana&quot;| compareTab[&quot;Uang masuk/keluar rata-rata per bulan, basis kas&quot;]
+    navBar --&gt;|&quot;Laporan&quot;| reports[&quot;Laporan satu bulan&lt;br/&gt;lima pertanyaan&quot;]
+    reports --&gt;|&quot;ketuk batang bulan&quot;| reports
+    reports --&gt;|&quot;Simpan atau kirim laporan&quot;| dataOverlay
 
     home --&gt;|&quot;ikon Data&quot;| dataOverlay[&quot;Data&lt;br/&gt;impor, ekspor, cadangan, kategori&quot;]
     dataOverlay --&gt; importFlow[&quot;Pilih berkas templat, pratinjau, simpan&quot;]
@@ -841,11 +867,11 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
 
 1. **Ubah di tempat (DEC-019).** Catatan yang salah dibetulkan di formulir yang sama dengan saat mencatat, tanpa baris tambahan atau tanda khusus pada kartu.
 2. **Hapus selalu dikonfirmasi.** Sheet konfirmasi menampilkan keterangan dan jumlah catatan dengan warna galat sebelum penghapusan.
-3. **Warna buku berbeda** agar catatan kas nyata tidak tercatat ke buku rencana, dan Catatan berganti menjadi Rencana Usaha di mode Proyeksi.</script>
+3. **Rencana punya halaman sendiri**, jadi catatan nyata tidak tertukar dengan target.</script>
 </section>
 <section id="06_activity_diagrams" class="card">
 <h2>Activity Diagrams - Alur Bisnis Kritis Mankeu</h2>
-<script type="text/markdown">Lima alur yang menulis, mengubah, atau menghapus uang pada Room **schema 11**. Semua pemeriksaan di bawah ini berada di `FinanceRepository`, di dalam `withTransaction`: satu penolakan membatalkan seluruh penulisan.
+<script type="text/markdown">Lima alur yang menulis, mengubah, atau menghapus uang pada Room **schema 12**. Semua pemeriksaan di bawah ini berada di `FinanceRepository`, di dalam `withTransaction`: satu penolakan membatalkan seluruh penulisan.
 
 ## 1. Mencatat transaksi</script>
 <pre class="mermaid" data-source="06_activity_diagrams.md #1">flowchart TD
@@ -910,7 +936,7 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
     batchRow --&gt; categories[&quot;Buat kategori baru yang tercantum di pratinjau&quot;]
     categories --&gt; products[&quot;Produk dan komponen biaya ke unit&quot;]
     products --&gt; events[&quot;Transaksi ke buku Realisasi&lt;br/&gt;event dan jurnal seimbang&quot;]
-    events --&gt; budgets[&quot;Rencana Anggaran ke buku Proyeksi&quot;]
+    events --&gt; budgets[&quot;Rencana Anggaran ke buku Rencana&quot;]
     budgets --&gt; stockRows[&quot;Barang stok ke unit terpilih&quot;]
     stockRows --&gt; notice[&quot;Notice: apa yang ditambahkan&quot;]
     notice --&gt; importCommit([&quot;Commit&quot;])
@@ -953,7 +979,7 @@ Sinkronisasi multi-perangkat (DEC-013) sudah ada sebagai kerangka di `sync/`, te
 </section>
 <section id="07_state_diagrams" class="card">
 <h2>State Diagrams - Siklus Hidup Mankeu</h2>
-<script type="text/markdown">Diselaraskan dengan Room **schema 11**. Sejak DEC-019 catatan kas tidak punya kolom status: catatan ada, diubah di tempat, atau dihapus.
+<script type="text/markdown">Diselaraskan dengan Room **schema 12**. Sejak DEC-019 catatan kas tidak punya kolom status: catatan ada, diubah di tempat, atau dihapus.
 
 ## 1. Catatan kas (`financial_events`)
 
@@ -1006,7 +1032,7 @@ Tidak ada status draf di basis data: formulir yang belum disimpan hanya ada di U
     state &quot;PROJECTION, secondaryContainer&quot; as Projection
 
     [*] --&gt; Realization : bawaan saat aplikasi dibuka
-    Realization --&gt; Projection : pilih Proyeksi
+    Realization --&gt; Projection : pilih Rencana
     Projection --&gt; Realization : pilih Realisasi
 
     note right of Projection
@@ -1040,7 +1066,7 @@ Tidak ada status draf di basis data: formulir yang belum disimpan hanya ada di U
 </section>
 <section id="08_sequence_diagram" class="card">
 <h2>Sequence Diagrams - Mankeu</h2>
-<script type="text/markdown">Diselaraskan dengan Room **schema 11** (DEC-012, DEC-019).
+<script type="text/markdown">Diselaraskan dengan Room **schema 12** (DEC-012, DEC-019).
 
 ## 1. Mencatat atau mengubah catatan kas</script>
 <pre class="mermaid" data-source="08_sequence_diagram.md #1">sequenceDiagram
@@ -1079,7 +1105,7 @@ Tidak ada status draf di basis data: formulir yang belum disimpan hanya ada di U
         Repo-&gt;&gt;Dao: insertEvent, id sama bila Ubah
         Repo-&gt;&gt;Dao: insertJournal
         Repo-&gt;&gt;Dao: insertPostings
-        Repo--&gt;&gt;Db: Commit, trigger mengisi sync_outbox
+        Repo--&gt;&gt;Db: Commit, trigger mengisi sync_outbox bila sync menyala
         Repo--&gt;&gt;VM: selesai
         VM--&gt;&gt;Entry: Tersimpan atau Catatan diperbarui
         Db--&gt;&gt;VM: Invalidation Room memicu Flow
@@ -1158,7 +1184,7 @@ Tidak ada status draf di basis data: formulir yang belum disimpan hanya ada di U
 </section>
 <section id="09_interaction_feedback" class="card">
 <h2>Interaction Feedback - Tooltip dan Haptic</h2>
-<script type="text/markdown">Cara Mankeu memberi tahu pengguna bahwa sentuhannya diterima: tooltip tekan lama dari Material 3 dan lima jenis getar. Aturannya ada di `docs/UX_AND_ACCESSIBILITY.md` ("Touch targets, tooltips and haptics") dan keputusan D-084 sampai D-087, diselaraskan dengan Room **schema 11** (DEC-019).
+<script type="text/markdown">Cara Mankeu memberi tahu pengguna bahwa sentuhannya diterima: tooltip tekan lama dari Material 3 dan lima jenis getar. Aturannya ada di `docs/UX_AND_ACCESSIBILITY.md` ("Touch targets, tooltips and haptics") dan keputusan D-084 sampai D-087, diselaraskan dengan Room **schema 12** (DEC-019).
 
 ## 1. Dari peristiwa ke getar</script>
 <pre class="mermaid" data-source="09_interaction_feedback.md #1">flowchart TD
@@ -1195,7 +1221,7 @@ Tidak ada status draf di basis data: formulir yang belum disimpan hanya ada di U
     soundSwitch --&gt;|&quot;ya&quot;| soundEffect[&quot;View.playSoundEffect&quot;]</pre>
 <script type="text/markdown">| Event | `HapticFeedbackType` | Contoh |
 | --- | --- | --- |
-| TAP | SegmentTick | Tab Laporan, Proyeksi atau Realisasi, filter Catatan, tombol Ubah, tanggal di kalender |
+| TAP | SegmentTick | Tab Laporan, Rencana atau Realisasi, filter Catatan, tombol Ubah, tanggal di kalender |
 | LONG_PRESS | LongPress | Tooltip ikon Data, tombol Ubah catatan, kartu Uang masuk bersih |
 | WARN | GestureThresholdActivate | Ketuk ikon Hapus pada catatan |
 | CONFIRM | Confirm | Catatan tersimpan atau diperbarui, impor disimpan, cadangan dibuat |

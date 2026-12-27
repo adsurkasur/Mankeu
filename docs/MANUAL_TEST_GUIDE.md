@@ -1,13 +1,13 @@
 ---
 status: current
-last_verified: 2026-10-22
+last_verified: 2026-12-27
 audience: owner-testers-and-maintainers
 sensitivity: internal
 ---
 
 # Panduan Tes Manual
 
-Panduan ini menguji build debug Mankeu (Room schema 12), bukan rilis Play Store. Gunakan data rekaan; jangan jadikan build debug satu-satunya tempat catatan keuangan asli.
+Panduan ini menguji build debug Mankeu (Room schema 15), bukan rilis Play Store. Gunakan data rekaan; jangan jadikan build debug satu-satunya tempat catatan keuangan asli.
 
 ## 1. Jalankan aplikasi
 
@@ -17,67 +17,55 @@ Panduan ini menguji build debug Mankeu (Room schema 12), bukan rilis Play Store.
 
 Alternatif: pasang `app/build/outputs/apk/debug/app-debug.apk`. Package `com.mankeu` dengan debug signing bukan identitas rilis.
 
-## 2. Pencatatan kas dan laporan
+## 2. Satu hari di warung
 
-Buat usaha `Usaha Uji` dan unit `Unit A`. Di buku **Realisasi**, buka **Catatan** dan simpan lima catatan berikut:
+`scripts/walk_guide.py` menjalankan langkah yang sama secara otomatis di emulator dan memeriksa angkanya.
 
-| Tombol | Keterangan | Kategori | Jumlah |
-| --- | --- | --- | ---: |
-| Uang masuk | Servis traktor | Penjualan & Jasa | Rp1.250.000 |
-| Uang keluar | Suku cadang | Bahan Baku & Stok | Rp250.001 |
-| Uang masuk | Setoran pemilik | Setoran Modal Pemilik | Rp5.000.000 |
-| Uang keluar | Ambil untuk dapur | Ambil untuk Pribadi (Prive) | Rp200.000 |
-| Uang keluar | Beli mesin bor | Beli Peralatan & Aset | Rp1.000.000 |
+1. Buat usaha `Warung Bu Ani`.
+2. **Catatan → Catat → Modal & ambil pribadi**, pilih **Tambah modal sendiri**, Rp500.000.
+3. **Produk → Tambah produk**: `Air Botol`, jenis **Dibeli untuk dijual**, harga jual Rp5.000.
+4. **Belanja** Air Botol 40, harga Rp3.000 per buah.
+5. **Jual** 20 Air Botol, Lunas.
+6. **Jual** 10 Air Botol ke `Bu Siti`, Belum dibayar.
+7. **Catatan → Catat → Uang keluar lain** Rp20.000 untuk listrik.
 
-Buka **Laporan → Laba Rugi dan Arus Kas** dan cocokkan:
+| Yang dilihat | Hasil yang benar | Asalnya |
+| --- | ---: | --- |
+| Untung bulan ini | Rp40.000 | jual 150.000 − modal barang 90.000 − listrik 20.000 |
+| Uang di tangan | Rp460.000 | 500.000 − 120.000 + 100.000 − 20.000 |
+| Belum dibayar pelanggan | Rp50.000 | 10 botol Bu Siti |
+| Stok Air Botol | 10 | 40 − 30 |
 
-| Baris laporan | Hasil yang benar |
-| --- | ---: |
-| Pendapatan Operasional | Rp1.250.000 |
-| Biaya Operasional | Rp250.001 |
-| Laba / Rugi kas | Rp999.999 |
-| Arus Kas Operasi | Rp999.999 |
-| Arus Kas Investasi | −Rp1.000.000 |
-| Arus Kas Pembiayaan | Rp4.800.000 |
-| Saldo Kas Akhir | Rp4.799.999 |
+Di **Laporan**, "Kenapa beda dengan untung?" harus menjelaskan selisih antara untung dan perubahan uang tanpa sisa.
 
-Setoran modal dan prive tidak boleh mengubah pendapatan, beban, atau laba. Pembelian aset tidak menjadi beban.
+## 3. Ubah, hapus, dan cocokkan uang
 
-## 3. Ubah dan Hapus
+1. Di **Catatan**, ketuk belanja Air Botol dan ganti harganya menjadi Rp3.500. Untung menjadi Rp25.000 dan uang Rp440.000. Kembalikan ke Rp3.000.
+2. Di Beranda, ketuk **Uang di tangan** dan isi Rp440.000. Muncul "Kurang Rp20.000". Pilih **Diambil untuk pribadi** lalu Simpan. Uang menjadi Rp440.000 dan untung tetap Rp40.000.
+3. Hapus catatan ambil pribadi itu dari **Catatan**. Uang kembali Rp460.000.
 
-1. Pada kartu `Suku cadang`, ketuk **Ubah**. Formulir terisi dan bertuliskan "Mengubah catatan".
-2. Ganti jumlah menjadi Rp300.000 lalu Simpan. Snackbar "Catatan diperbarui." muncul, kartu yang sama berubah (tidak ada kartu baru), dan laba menjadi Rp950.000.
-3. Ketuk **Hapus** pada kartu `Ambil untuk dapur`, baca sheet konfirmasi, lalu Hapus. Saldo kas naik Rp200.000 dan Arus Kas Pembiayaan menjadi Rp5.000.000.
+## 4. Persistensi, usaha lain, dan cabang
 
-## 4. Persistensi dan isolasi lingkup
-
-1. Tutup paksa aplikasi lalu buka lagi. Usaha dan unit terakhir terbuka kembali, semua angka sama.
-2. Tambah usaha `Usaha Uji Kedua` dengan unit `Unit B` dan pindah ke sana. Laporan dimulai dari Rp0.
-3. Kembali ke `Usaha Uji` → `Unit A`. Catatan awal muncul tanpa tercampur.
+1. Tutup paksa aplikasi lalu buka lagi. Usaha terakhir terbuka kembali, semua angka sama.
+2. Tambah usaha `Usaha Uji Kedua` dan pindah ke sana. Semua angka mulai dari Rp0.
+3. Hapus usaha yang punya catatan: usaha itu disembunyikan, dan **Tampilkan lagi** mengembalikannya lengkap dengan produk dan catatannya.
 
 ## 5. Rencana usaha
 
-Pindah ke buku **Rencana** dan buka **Catatan** (menjadi Rencana Usaha):
+Dari Beranda, buka **Rencana usaha**. Isi target penjualan, satu biaya bulanan, dan modal. Halaman harus menjawab apakah targetnya cukup dan berapa minimal harus laku. Bila harga jual di bawah modal barang, muncul peringatan bahwa setiap penjualan menambah rugi.
 
-1. Atur periode rencana 12 bulan.
-2. Tambah produk dengan harga jual, target per bulan, dan satu komponen resep biaya.
-3. Tambah satu biaya tetap bulanan.
+## 6. Stok bahan
 
-Beranda dan **Laporan → Kelayakan & BEP** harus menampilkan BEP unit dan rupiah. Bila harga jual di bawah biaya variabel per unit, muncul peringatan bahwa setiap penjualan menambah rugi.
-
-## 6. Stok
-
-1. Buka **Produk** > **Bahan & barang**, tambah barang dengan stok awal 10 dan batas minimum 3.
-2. Catat **Keluar** 8: stok menjadi 2 dan barang ditandai menipis.
-3. Catat **Keluar** 5: ditolak karena stok tidak mencukupi.
-4. Catat **Opname** 0: diterima.
+1. Di **Produk → Bahan**, tambah bahan dengan stok awal 10 dan batas minimum 3.
+2. Kurangi 8: stok menjadi 2 dan muncul peringatan menipis di Beranda.
+3. Hitung ulang menjadi 0: diterima.
 
 ## 7. Impor templat dan Batalkan impor
 
-1. Di **Berkas & Data**, ekspor Excel dari `Unit A`.
-2. Pindah ke `Unit B` lalu impor berkas tadi. Pratinjau menampilkan jumlah baris dan kategori baru, lalu Simpan.
+1. Di **Lainnya → Ambil dari / Simpan ke Excel**, simpan Excel dari `Warung Bu Ani`.
+2. Pindah ke `Usaha Uji Kedua` lalu ambil berkas tadi. Pratinjau menampilkan jumlah baris dan kategori baru, lalu Simpan.
 3. Impor berkas yang sama sekali lagi: pratinjau memberi peringatan duplikat (impor tetap diizinkan). Batalkan pratinjau.
-4. Di **Riwayat pengambilan**, ketuk **Batalkan impor** pada batch tadi. Catatan dari impor itu hilang, dan batch tetap tercatat sebagai dibatalkan.
+4. Di **Riwayat pengambilan**, ketuk **Batalkan pengambilan data** pada berkas tadi. Catatan dari berkas itu hilang, dan riwayatnya ditandai dibatalkan.
 5. Impor berkas Excel lain yang bukan templat Mankeu: harus ditolak dengan daftar lembar atau kolom yang bermasalah.
 
 ## 8. Cadangan dan pemulihan
@@ -95,8 +83,8 @@ Di perangkat virtual tablet, pastikan navigasi berpindah dari baris bawah ke rai
 Jangan menyatakan build lolos bila terjadi salah satu hal berikut:
 
 - angka berubah setelah restart;
-- catatan usaha atau unit lain tercampur;
-- setoran modal atau prive menaikkan pendapatan atau laba;
+- catatan usaha atau cabang lain tercampur;
+- tambahan modal atau uang yang diambil untuk pribadi mengubah untung;
 - Ubah membuat kartu baru alih-alih mengganti kartu yang sama;
 - data berubah sebelum pratinjau impor disetujui;
 - berkas bukan templat diterima;

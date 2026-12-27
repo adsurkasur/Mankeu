@@ -1,6 +1,6 @@
 ---
-status: implemented-schema-11
-last_verified: 2026-10-22
+status: implemented-schema-15
+last_verified: 2026-12-27
 audience: human-and-ai
 sensitivity: internal
 evidence_basis:
@@ -53,11 +53,11 @@ is created on the user's behalf since D-015.
 
 | Entity | Essential fields | Invariants |
 | --- | --- | --- |
-| `Business` | id, name, base currency, status, created/updated time | Name is user-visible; archived businesses remain recoverable. |
+| `Business` | id, name, base currency, status, created/updated time | Name is user-visible; a business with records is hidden instead of deleted and can be shown again (DEC-059). |
 | `Project` | id, business id, name, optional type/template, start/end period, status | Belongs to one business; template fields are optional. |
 | `Book` | id, project id, mode, timestamps | Unique project + mode pair; exactly one projection and one realization book. |
 | `Account` | compile-time account role | `LedgerAccount`: CASH, REVENUE, OPERATING_EXPENSE, OWNER_EQUITY, OWNER_DRAWING, EQUIPMENT_ASSET; user labels live in categories. |
-| `Category` | id, business id, name, role, optional cost nature, counted in HPP | The role decides the cash type of a record (DEC-011 K-2); cost nature FIXED/VARIABLE feeds break-even. An expense category marked "Biaya produksi (sudah dihitung di HPP)" (F2-8; by default only Bahan Baku & Stok) is production spend: HPP of what is sold stands for it in profit. |
+| `Category` | id, business id, name, role, optional cost nature, counted in HPP | The role decides the cash type of a record (DEC-011 K-2); cost nature FIXED/VARIABLE feeds break-even. An expense category marked "Untuk barang atau bahan jualan" (F2-8; by default only Bahan Baku & Stok) is spending on goods: the cost of what is sold stands for it in profit. |
 | `BudgetItem` (plan line) | Projection book id, category, amount, recurrence MONTHLY/ONCE, month, cost nature, useful life | Fixed costs, one-off costs and income, assets, planned capital (DEC-014). |
 | `Product` | unit id, name, base unit, batch yield, target per month (in the main sale unit), first selling month | HPP of a sale unit = batch cost x content / batch yield, rounded half up once (DEC-028). |
 | `ProductUnit` (sale unit) | product id, name, content (base units), price, order | The first is the main unit used by the plan and the sale form (DEC-028 §8). |
@@ -85,7 +85,7 @@ Derived values are never stored; the screens and the exporter read them from the
 
 ## Implemented persistence (schema 13)
 
-Room schema 13 implements businesses, units, books, categories, plan lines, cash events, journals, postings, products with sale units, recipe lines and movements, stock items and movements, import batches/notices/provenance, and the sync outbox. Repository transaction boundaries enforce:
+Room schema 15 implements businesses, units, books, categories, plan lines, cash events, journals, postings, products with sale units, recipe lines and movements, stock items and movements, import batches/notices/provenance, and the sync outbox. Repository transaction boundaries enforce:
 
 - scope consistency across business, unit, book, and category;
 - exact positive rupiah values;
@@ -135,8 +135,8 @@ These mappings live in `LedgerPolicy.journalFor` and are covered by `LedgerPolic
 ## Projection, realization, and comparison
 
 - Projection is the business plan: plan period, products with recipes and a first selling month, plan lines, planned capital. `PlanCalculator` derives the monthly averages, break-even (mix and per product), R/C, B/C, and capital need (deepest cumulative deficit before capital), and a cash schedule over the real months (DEC-014, DEC-016, DEC-017).
-- Realization is the recorded cash. `ActualBepCalculator` compares this month's revenue with its break-even.
-- `MonthlySummary` (U2, DEC-030 §2) is the one summary of a Realisasi month: sales, other income, HPP, other costs, profit (all from `ProfitCalculator.month`), operating money in and out, total actual cash in/out across operating/investing/financing roles (DEC-033), and cash, receivable and payable at month end. Catatan reconciles complete daily totals to totalCashInRupiah/totalCashOutRupiah; operating moneyInRupiah/moneyOutRupiah keep their existing meaning. Beranda, Laporan, the BEP card, Komparasi and the PDF/xlsx show it and compute nothing of their own.
+- Realization is the recorded cash. The month's minimum sales come from `ProfitCalculator`, not from the plan (DEC-059).
+- `MonthlySummary` (U2, DEC-030 §2) is the one summary of a Realisasi month: sales, other income, HPP, other costs, profit (all from `ProfitCalculator.month`), operating money in and out, total actual cash in/out across operating/investing/financing roles (DEC-033), and cash, receivable and payable at month end. Catatan reconciles complete daily totals to totalCashInRupiah/totalCashOutRupiah; operating moneyInRupiah/moneyOutRupiah keep their existing meaning. Beranda, Laporan, the plan comparison and the PDF/xlsx show it and compute nothing of their own.
 - Comparison ("Uang masuk/keluar vs rencana") reads both and compares averages per month on a cash basis (Realisasi: the money in/out of every `MonthlySummary`). It is never called profit and does not own editable financial facts.
 
 ## Financing semantics
@@ -149,7 +149,9 @@ These mappings live in `LedgerPolicy.journalFor` and are covered by `LedgerPolic
 
 Reports are deterministic projections of canonical records:
 
-- profit/loss of the Realisasi book is profit when sold (DEC-029 §4, F2-8): sale notes after discount plus income without a note, minus HPP of what was sold, every expense (cash or on credit, at purchase date) whose category is not counted in HPP, and depreciation; spend in HPP categories is shown as production spend with its difference from HPP; payments of notes and debts are neither income nor cost. Proyeksi profit derives from the plan or from revenue and expense postings;
+- profit of a Realisasi month has one rule for every business (DEC-059): sales after discount, minus the cost of what was sold, plus income without a note, minus every other cost (cash or on credit, at its date, including depreciation). A purchase in a category for goods or materials is not a cost until the goods are sold; the difference is shown as stock. Sales whose cost is unknown take a stand-in, the month's material spend not yet explained by known costs, capped at those sales. Profit is always shown; `MonthProfit.estimated` marks it "perkiraan" with the reason. Proyeksi profit derives from the plan;
+- the minimum sales of a month (`breakEvenSalesRupiah`) come from the same month: other costs divided by the share of sales left after cost of goods. It is 0 when there is nothing to cover and absent when nothing was sold or nothing is left per sale;
+- the change in cash always reconciles with profit: cash change = profit + depreciation - goods bought but not sold - sales not paid yet + purchases not paid yet - equipment + owner's capital - owner's withdrawals (`MonthlySummaryTest`);
 - cash flow derives from cash-account postings grouped by period;
 - cash flow separates operating, investing, and financing movements;
 - break-even, R/C, B/C, and capital need are shown only when the plan has the products, targets, and costs they need.

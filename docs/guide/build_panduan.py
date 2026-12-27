@@ -21,6 +21,20 @@ APP = os.path.join(ROOT, "app", "src", "main")
 OUT = os.path.join(ROOT, "docs", "panduan")
 VIDEO = "sehari_memakai_mankeu.mp4"
 SKIP_GROUPS = {"LEARN"}  # these are the page's own lessons
+# These tasks happen on a form; scripts/walk_guide.py takes its picture, the app shows the page before it.
+FORMS = {"record_income": "nota", "record_expense": "belanja", "record_capital": "modal", "record_count": "cocokkan"}
+# The video's captions, in order; scripts/walk_guide.py records one clip for each.
+VIDEO_STEPS = [
+    "Uang awal di laci Rp500.000. Ini modal, bukan untung.",
+    "Tambah barang yang dijual: Air Botol, harga Rp5.000.",
+    "Belanja 40 botol, Rp3.000 sebotol. Uang berubah jadi stok, belum jadi biaya.",
+    "Jual 20 botol, dibayar lunas.",
+    "Jual 10 botol lagi, Bu Siti bayar nanti. Untungnya sudah ada, uangnya belum.",
+    "Bayar listrik Rp20.000. Ini baru biaya.",
+    "Beranda: untung Rp40.000, padahal uang di laci berkurang. Dua-duanya benar.",
+    "Laporan menjelaskan kenapa keduanya berbeda.",
+    "Hitung uang di laci. Kurang Rp20.000? Catat, ternyata diambil untuk pribadi.",
+]
 
 
 def read(*parts):
@@ -39,7 +53,7 @@ def articles():
         places[name] = "help_" + place.lower() + ("_plan" if "Overlay.PLAN" in rest else "")
     found = re.findall(r"HelpGroup\.(\w+), R\.string\.help_(\w+)_title, .*?, (AT_\w+)\)", code)
     assert len(found) == code.count("HelpGroup.") - code.count("[HelpGroup."), "an article was not read"
-    return [(group, key, places[at]) for group, key, at in found]
+    return [(group, key, FORMS.get(key, places[at])) for group, key, at in found]
 
 
 def story():
@@ -64,7 +78,7 @@ def main():
     listed = [a for a in articles() if a[0] not in SKIP_GROUPS]
     groups = list(dict.fromkeys(group for group, _, _ in listed))
     os.makedirs(os.path.join(OUT, "gambar"), exist_ok=True)
-    for image in {image for _, _, image in listed}:
+    for image in {image for _, _, image in listed} - set(FORMS.values()):
         shutil.copyfile(os.path.join(APP, "res", "drawable-nodpi", image + ".webp"), os.path.join(OUT, "gambar", image + ".webp"))
 
     web, md = [], []
@@ -74,6 +88,7 @@ def main():
         md.append(f"\n## {title}\n")
         shown = set()
         for _, key, image in [a for a in listed if a[0] == group]:
+            assert os.path.exists(os.path.join(OUT, "gambar", image + ".webp")), image + ": run scripts/walk_guide.py"
             name, body = text(f"help_{key}_title"), text(f"help_{key}_body")
             web.append(f'<details><summary>{html.escape(name)}</summary><div class="how"><div><p>{html.escape(body)}</p>{steps_html(f"help_{key}_steps", "ol")}</div>'
                        f'<img loading="lazy" src="gambar/{image}.webp" alt="Tampilan aplikasi: {html.escape(name)}"></div></details>')
@@ -84,7 +99,7 @@ def main():
         web.append("</div>")
 
     has_video = os.path.exists(os.path.join(OUT, VIDEO))
-    video = (f'<section class="band sky" id="video"><h2>Satu hari memakai Mankeu</h2><div class="two"><div>{steps_html("guide_video_steps", "ol")}</div>'
+    video = (f'<section class="band sky" id="video"><h2>Satu hari memakai Mankeu</h2><div class="two"><div><ol>{"".join(f"<li>{line}</li>" for line in VIDEO_STEPS)}</ol></div>'
              f'<video controls playsinline preload="metadata" src="{VIDEO}" aria-label="Rekaman layar Mankeu tanpa suara"></video></div></section>') if has_video else ""
     values = {k.replace("help_learn", "learn") if k.startswith("help_learn_") else k: v[0] for k, v in S.items()}
     page = read(HERE, "panduan_template.html")

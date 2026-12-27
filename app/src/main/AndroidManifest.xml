@@ -26,5 +26,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- "Warung latihan" (DEC-061): in-memory records only. -->
+        <activity
+            android:name=".PracticeActivity"
+            android:label="@string/practice_offer"
+            android:launchMode="singleTop"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.Mankeu"
+            android:exported="false" />
     </application>
 </manifest>

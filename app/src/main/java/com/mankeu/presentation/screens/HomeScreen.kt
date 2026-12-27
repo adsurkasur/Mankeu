@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.mankeu.R
 import com.mankeu.data.SaleRecord
 import com.mankeu.domain.FinancialEventType
+import com.mankeu.domain.ItemKind
 import com.mankeu.domain.MonthlySummary
 import com.mankeu.presentation.AppUiState
 import com.mankeu.presentation.Destination
@@ -56,6 +57,7 @@ import com.mankeu.presentation.components.NoticeCard
 import com.mankeu.presentation.components.SkeletonHero
 import com.mankeu.presentation.components.SkeletonListItem
 import com.mankeu.presentation.components.form.ListRowField
+import com.mankeu.presentation.guide.PracticeOffer
 import com.mankeu.presentation.guide.HelpArticle
 import com.mankeu.presentation.toRupiah
 import java.time.LocalDate
@@ -94,6 +96,8 @@ fun HomeScreen(
     expanded: Boolean = false,
 ) {
     val month = state.thisMonth
+    // A shop that only resells or serves has nothing to produce.
+    val produce = onProduce.takeIf { state.products.isEmpty() || state.products.any { it.product.kind == ItemKind.MADE.name || it.recipe.isNotEmpty() } }
     var counting by rememberSaveable { mutableStateOf(false) }
     if (counting && month != null) {
         CashCountSheet(month.cashOnHandRupiah, onDismiss = { counting = false }, onSale = { counting = false; onNewSale() }) { mode, gap -> counting = false; onRecordGap(mode, gap) }
@@ -123,6 +127,7 @@ fun HomeScreen(
                     learn = HelpArticle.START_SCOPE,
                 )
             }
+            item(key = "practice_new") { PracticeOffer() }
             item(key = "restore_existing_data") {
                 TextButton(onClick = onOpenBackup, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.setup_restore_backup))
@@ -154,6 +159,9 @@ fun HomeScreen(
                     onSeeProfit = { onNavigate(Destination.REPORTS) },
                 )
             }
+            // Goods are bought before they are sold, so buying must be in reach as soon as there is a product.
+            if (state.products.isNotEmpty()) item(key = "quick_actions_first") { QuickActions(onSell = onNewSale, onBuy = { onQuickRecord(MoneyFormMode.PURCHASE) }, onProduce = produce) }
+            item(key = "practice") { PracticeOffer() }
             item(key = "plan_row_empty") { ListRowField(stringResource(R.string.home_plan_row), "", onOpenPlan) }
             return@LazyColumn
         }
@@ -182,7 +190,7 @@ fun HomeScreen(
             QuickActions(
                 onSell = onNewSale,
                 onBuy = { onQuickRecord(MoneyFormMode.PURCHASE) },
-                onProduce = onProduce,
+                onProduce = produce,
             )
         }
         // "Who owes me now" (U4 review I-1, controller ruling): rows and total from one source, the open
@@ -314,11 +322,11 @@ private fun AmountLine(label: String, amount: Long, bold: Boolean = false) {
 }
 
 @Composable
-private fun QuickActions(onSell: () -> Unit, onBuy: () -> Unit, onProduce: () -> Unit) {
+private fun QuickActions(onSell: () -> Unit, onBuy: () -> Unit, onProduce: (() -> Unit)?) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.Small)) {
         QuickAction(stringResource(R.string.home_quick_sell), Icons.Default.PointOfSale, onSell, Modifier.weight(1f))
         QuickAction(stringResource(R.string.home_quick_buy), Icons.Default.ShoppingCart, onBuy, Modifier.weight(1f))
-        QuickAction(stringResource(R.string.home_quick_produce), Icons.Default.Factory, onProduce, Modifier.weight(1f))
+        if (onProduce != null) QuickAction(stringResource(R.string.home_quick_produce), Icons.Default.Factory, onProduce, Modifier.weight(1f))
     }
 }
 

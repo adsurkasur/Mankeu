@@ -249,7 +249,9 @@ class MaterialStockScreenTest {
         click("Produk")
         click("Tambah bahan")
         compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0].performTextInput("Gula")
-        compose.onNodeWithContentDescription("Tulis satuan sendiri").performClick()
+        // Not a tap at coordinates: the keyboard is sliding in and moves the sheet.
+        compose.onNodeWithContentDescription("Tulis satuan sendiri").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
         click("Simpan")
         exists("Isi satuan barangnya dulu.")
         val unit = compose.onAllNodes(hasSetTextAction() and hasText("Nama satuan"))[0]
@@ -265,7 +267,9 @@ class MaterialStockScreenTest {
         click("Produk")
         click("Tambah bahan")
         compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0].performTextInput("Gula")
-        compose.onNodeWithContentDescription("Tulis satuan sendiri").performClick()
+        // Not a tap at coordinates: the keyboard is sliding in and moves the sheet.
+        compose.onNodeWithContentDescription("Tulis satuan sendiri").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
         compose.onAllNodes(hasSetTextAction() and hasText("Nama satuan"))[0].performTextInput("karung")
         click("Simpan")
         compose.waitUntil(5_000) { runBlocking { repository.stockItems(businessId, projectId).first() }.any { it.name == "Gula" } }

@@ -490,7 +490,7 @@ class SaleNoteFlowTest {
 
     private fun saveButton() = compose.onAllNodes(hasText("Simpan") and hasClickAction()).let { it[it.fetchSemanticsNodes().size - 1] }
 
-    // ---- helpers (same approach as ModuleScreenshotTest) ----------------------------------------
+    // ---- helpers ----------------------------------------
 
     private fun settle() {
         compose.waitForIdle()

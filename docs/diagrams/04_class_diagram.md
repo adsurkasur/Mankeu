@@ -1,6 +1,6 @@
 # Class Diagram - Domain, Data, dan Presentasi Mankeu
 
-Nama kelas, properti, dan metode di bawah ini sama dengan kode sumber pada Room **schema 12**. Hanya anggota yang relevan bagi alur bisnis yang ditampilkan.
+Nama kelas, properti, dan metode di bawah ini sama dengan kode sumber pada Room **schema 15**. Hanya anggota yang relevan bagi alur bisnis yang ditampilkan.
 
 ```mermaid
 classDiagram
@@ -118,9 +118,14 @@ classDiagram
         +analyse(inputs) PlanAnalysis
         +schedule(months, inputs) List~MonthlyCashFlow~
     }
-    class ActualBepCalculator {
+    class ProfitCalculator {
         <<object>>
-        +analyse(products, actual) ActualMonthAnalysis
+        +month(month, sales, otherIncome, expenses, assets) MonthProfit
+    }
+    class MonthlySummary {
+        +MonthProfit profit
+        +Long cashChangeRupiah
+        +all(inputs, postings, through) List~MonthlySummary~
     }
     class StockCalculation {
         <<object>>

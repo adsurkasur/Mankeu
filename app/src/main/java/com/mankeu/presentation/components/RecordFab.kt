@@ -15,7 +15,7 @@ import androidx.compose.material.icons.filled.AccountBalance
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mankeu.R
@@ -40,7 +41,7 @@ import com.mankeu.presentation.LocalMankeuSemanticColors
 import com.mankeu.presentation.screens.MoneyFormMode
 
 /**
- * U6: Single record action button (+) that opens a clean choice sheet.
+ * U6: Single record action button "Catat" that opens a clean choice sheet.
  * Replaces the temporary 5-item expanding speed dial to prevent layout jitter and touch target crowding.
  */
 @Composable
@@ -53,22 +54,18 @@ fun RecordSpeedDial(
     var showSheet by rememberSaveable { mutableStateOf(false) }
     val feedback = LocalFeedback.current
 
-    MankeuTooltip(stringResource(R.string.fab_record)) {
-        FloatingActionButton(
-            onClick = {
-                feedback(FeedbackEvent.TAP)
-                showSheet = true
-            },
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = modifier,
-        ) {
-            Icon(
-                Icons.Default.Add,
-                contentDescription = stringResource(R.string.fab_record),
-            )
-        }
-    }
+    // The word is on the button: every guide says "ketuk Catat", and a bare + does not.
+    ExtendedFloatingActionButton(
+        text = { Text(stringResource(R.string.fab_record), Modifier.clearAndSetSemantics {}) },
+        icon = { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.fab_record)) },
+        onClick = {
+            feedback(FeedbackEvent.TAP)
+            showSheet = true
+        },
+        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier,
+    )
 
     if (showSheet) {
         RecordChoiceSheet(

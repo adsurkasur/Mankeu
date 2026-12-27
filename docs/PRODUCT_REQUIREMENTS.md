@@ -1,6 +1,6 @@
 ---
 status: baseline
-last_verified: 2026-10-22
+last_verified: 2026-12-27
 audience: human-and-ai
 sensitivity: internal
 evidence_basis:
@@ -30,7 +30,7 @@ Mankeu is a standalone Android application with a universal financial core and o
 - **FR-TXN-002:** Quantity, unit, unit price, product, reference, cost nature, and useful life (assets) are optional.
 - **FR-TXN-003:** The UI does not expose debit and credit as required user input, while the internal model preserves balanced financial meaning.
 - **FR-TXN-004:** A record can be corrected in place (Ubah: same id, journal rebuilt) or deleted (Hapus), and every derived report updates deterministically (DEC-019).
-- **FR-TXN-005:** Strict cash: owner capital, owner drawing, asset purchase, revenue, and expense remain semantically distinct; there are no receivables, payables, loans, instalments, or interest (DEC-011).
+- **FR-TXN-005:** Strict cash: owner capital, owner drawing, asset purchase, revenue, and expense remain semantically distinct; there are no loans, instalments, or interest (DEC-011). A sale note may be paid later; what is unpaid is listed per customer.
 
 ### Budget, projection, and realization
 
@@ -43,10 +43,12 @@ Mankeu is a standalone Android application with a universal financial core and o
 
 ### Reports
 
-- **FR-RPT-001:** Provide income and expense summary, profit/loss, cash flow, cumulative cash, financing cash flow, and budget-versus-actual variance.
+- **FR-RPT-001:** Laporan answers five questions about one month, on one page (DEC-060): profit or loss and the last six months, where the figure comes from, where the money went, how much must be sold to avoid a loss, and what most money was spent on.
 - **FR-RPT-002:** Show break-even (mix and per product), R/C, B/C, and capital need only when the plan has the products, targets, and costs they need.
 - **FR-RPT-003:** Every report offers a path back to its contributing records.
 - **FR-RPT-004:** An unexplained reconciliation difference is visible and cannot be labeled complete.
+- **FR-RPT-006 (DEC-059):** There is one profit rule. Missing information marks the figure as an estimate and names the reason; it never hides the figure.
+- **FR-RPT-007 (DEC-060):** The owner can count the money in the drawer and turn a difference into the missing record.
 - **FR-RPT-005:** Reports are read-only outputs; corrections happen at the originating record or through an explicit adjustment.
 
 ### Stock
@@ -60,7 +62,7 @@ Mankeu is a standalone Android application with a universal financial core and o
 - **FR-IMP-002:** Import is bulk entry into the selected unit: preview (new categories, conflicts, duplicate warning), then one atomic commit with a visible notice.
 - **FR-IMP-003:** Undoing an import (Batalkan impor) deletes its records, archives its plan lines, removes its products and stock, and keeps the batch as history (DEC-019).
 - **FR-IMP-004:** Re-importing an identical file is allowed after a clear duplicate warning.
-- **FR-EXP-001:** The Excel export is the template format (lossless round trip); the PDF export carries the income statement, cash flow, and feasibility.
+- **FR-EXP-001:** The Excel export is the template format (lossless round trip); it refuses consignment and supplier debts, which it can not carry. The PDF starts with the month's profit and the sources and uses of money, then unpaid notes, the months, the records, and the plan.
 - **FR-BKP-001:** Local backup and restore work without an account.
 - **FR-BKP-002:** Backups are versioned, integrity-checked, and encrypted before public release.
 - **FR-SYNC-001:** Google Drive backup and Google sign-in (no Firebase) are optional, never core dependencies. Multi-device sync (DEC-013, DEC-024) is offered in Pengaturan: same Google account on every phone, end-to-end encrypted with a sync passphrase, automatic with a manual button.

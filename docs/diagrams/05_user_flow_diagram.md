@@ -1,6 +1,6 @@
 # User Flow Diagram - Mankeu
 
-Alur navigasi sesuai `MankeuApp` pada Room **schema 12**: empat destinasi di `NavigationBar` (atau `AppRail` pada layar lebar), tiga overlay yang dibuka dari bar atas, dan satu bottom sheet lingkup.
+Alur navigasi sesuai `MankeuApp` pada Room **schema 15**: empat destinasi di `NavigationBar` (atau `AppRail` pada layar lebar), tiga overlay yang dibuka dari bar atas, dan satu bottom sheet lingkup.
 
 ```mermaid
 flowchart TD
@@ -8,18 +8,16 @@ flowchart TD
     workspace -->|"belum ada"| addBusiness["Tambah usaha<br/>kategori dasar ikut dibuat"]
     addBusiness --> addProject["Unit Utama dibuat otomatis<br/>buku Rencana dan Realisasi ikut dibuat"]
     addProject --> home
-    workspace -->|"ada, pilihan terakhir diingat"| home["Beranda<br/>kas, arus kas, BEP, stok"]
+    workspace -->|"ada, pilihan terakhir diingat"| home["Beranda<br/>untung, uang di tangan, yang belum bayar, stok"]
 
-    home --> scopeHeader["ScopeHeader"]
-    scopeHeader -->|"ketuk ringkasan"| scopeSheet["ManageScopeSheet<br/>ganti, tambah, ubah, hapus atau arsipkan"]
-    scopeHeader -->|"tombol mode"| modeChoice{"Buku aktif"}
-    modeChoice -->|"Realisasi"| actualBook["Catatan kas nyata<br/>warna primaryContainer"]
-    modeChoice -->|"Rencana"| planBook["Rencana usaha<br/>warna secondaryContainer"]
+    home --> scopeHeader["Nama usaha di atas layar"]
+    scopeHeader -->|"ketuk"| scopeSheet["Usaha dan cabang<br/>ganti, tambah, ubah, hapus, tampilkan lagi"]
 
-    home --> navBar{"NavigationBar"}
-    navBar -->|"Catatan, Realisasi"| entry["Catatan<br/>formulir dan daftar catatan"]
-    navBar -->|"Catatan, Rencana"| planPage["Rencana Usaha<br/>produk, resep biaya, biaya tetap, aset, periode"]
-    home -->|"speed dial Masuk atau Keluar"| entry
+    home --> navBar{"Menu bawah"}
+    navBar -->|"Catatan"| entry["Catatan<br/>semua kejadian per hari"]
+    home -->|"Rencana usaha"| planPage["Rencana usaha<br/>target, biaya, alat, modal"]
+    home -->|"Jual, Belanja, Produksi"| entry
+    home -->|"Uang di tangan"| count["Cocokkan uang<br/>selisih menjadi catatan"]
     entry --> entryForm["Formulir<br/>jumlah, keterangan, tanggal, kategori"]
     entryForm --> validate{"Valid?"}
     validate -->|"tidak"| fieldError["Pesan galat di kolom"]
@@ -28,21 +26,19 @@ flowchart TD
     saving --> saved["Snackbar Tersimpan atau Diperbarui<br/>formulir dikosongkan"]
 
     entry --> recordList["Daftar catatan<br/>cari dan saring Semua, Masuk, Keluar"]
-    recordList --> eventAction{"Aksi pada kartu catatan"}
+    recordList --> eventAction{"Ketuk catatan"}
     eventAction -->|"Ubah"| editForm["Formulir terisi data catatan<br/>label Mengubah catatan"]
     editForm --> entryForm
     eventAction -->|"Hapus"| confirmDelete{"Sheet konfirmasi Hapus"}
     confirmDelete -->|"batal"| recordList
     confirmDelete -->|"Hapus"| deleted["Catatan terhapus<br/>jurnal ikut terhapus"]
 
-    navBar -->|"Stok"| stock["Stok<br/>barang unit ini dan barang bersama"]
-    stock --> stockSheet["Sheet barang<br/>Masuk, Keluar, Opname"]
+    navBar -->|"Produk"| stock["Produk<br/>barang jualan, bahan, stok"]
+    stock --> stockSheet["Catat stok, produksi, hitung ulang"]
 
-    navBar -->|"Laporan"| reports["Laporan"]
-    reports --> reportTabs{"Tab"}
-    reportTabs -->|"Laba Rugi dan Arus Kas"| summaryTab["Laba rugi, arus kas, grafik bulanan"]
-    reportTabs -->|"Kelayakan dan BEP"| feasibilityTab["BEP unit dan rupiah, kebutuhan modal"]
-    reportTabs -->|"Uang vs rencana"| compareTab["Uang masuk/keluar rata-rata per bulan, basis kas"]
+    navBar -->|"Laporan"| reports["Laporan satu bulan<br/>lima pertanyaan"]
+    reports -->|"ketuk batang bulan"| reports
+    reports -->|"Simpan atau kirim laporan"| dataOverlay
 
     home -->|"ikon Data"| dataOverlay["Data<br/>impor, ekspor, cadangan, kategori"]
     dataOverlay --> importFlow["Pilih berkas templat, pratinjau, simpan"]
@@ -64,4 +60,4 @@ flowchart TD
 
 1. **Ubah di tempat (DEC-019).** Catatan yang salah dibetulkan di formulir yang sama dengan saat mencatat, tanpa baris tambahan atau tanda khusus pada kartu.
 2. **Hapus selalu dikonfirmasi.** Sheet konfirmasi menampilkan keterangan dan jumlah catatan dengan warna galat sebelum penghapusan.
-3. **Warna buku berbeda** agar catatan kas nyata tidak tercatat ke buku rencana, dan Catatan berganti menjadi Rencana Usaha di mode Rencana.
+3. **Rencana punya halaman sendiri**, jadi catatan nyata tidak tertukar dengan target.

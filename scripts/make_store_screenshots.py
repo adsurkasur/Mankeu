@@ -1,5 +1,6 @@
-"""Play Store phone screenshots from the user-guide captures (docs/panduan/gambar), so the listing
-always shows the app as it is. Run after scripts/capture_module_screenshots.ps1:
+"""Play Store phone screenshots from the running app, so the listing always shows the app as it is.
+Run after scripts/capture_help_screenshots.ps1 and scripts/walk_guide.py, which leave full-size
+pictures in app/build/guide-shots:
 
     py -I scripts/make_store_screenshots.py
 
@@ -12,17 +13,17 @@ import sys
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCE = os.path.join(ROOT, "docs", "panduan", "gambar")
+SOURCE = os.path.join(ROOT, "app", "build", "guide-shots")
 TARGET = os.path.join(ROOT, "docs", "assets", "store")
 SHOTS = [
-    ("22_beranda_realisasi.jpg", "screenshot-01-beranda.png"),
-    ("14_rencana_kelayakan.jpg", "screenshot-02-rencana-kelayakan.png"),
-    ("20_daftar_catatan.jpg", "screenshot-03-catatan-ubah-hapus.png"),
-    ("30_laporan_kelayakan.jpg", "screenshot-04-laporan-bep.png"),
-    ("26_stok_daftar.jpg", "screenshot-05-stok.png"),
-    ("33_pratinjau_impor.jpg", "screenshot-06-impor-excel.png"),
-    ("43_sinkronisasi.jpg", "screenshot-07-sinkronisasi.png"),
-    ("37_pusat_bantuan.jpg", "screenshot-08-pusat-bantuan.png"),
+    ("help_hero_summary.png", "screenshot-01-beranda.png"),
+    ("help_reports_profit.png", "screenshot-02-laporan.png"),
+    ("nota.png", "screenshot-03-nota.png"),
+    ("help_stock_list.png", "screenshot-04-produk.png"),
+    ("pelajaran.png", "screenshot-05-pahami-usahamu.png"),
+    ("help_entry_history.png", "screenshot-06-catatan.png"),
+    ("help_plan_feasibility_plan.png", "screenshot-07-rencana.png"),
+    ("help_settings_sync.png", "screenshot-08-beberapa-hp.png"),
 ]
 
 os.makedirs(TARGET, exist_ok=True)
@@ -32,7 +33,7 @@ for name in os.listdir(TARGET):
 for source, target in SHOTS:
     image = Image.open(os.path.join(SOURCE, source)).convert("RGB")
     width, height = image.size
-    cropped = image.crop((0, 0, width, min(height, width * 2)))
+    cropped = image.crop((0, 0, width, min(height, width * 2))).resize((720, 1440))
     assert max(cropped.size) <= 2 * min(cropped.size), (source, cropped.size)
     cropped.save(os.path.join(TARGET, target), optimize=True)
     print(f"{target:42} {cropped.size[0]}x{cropped.size[1]}")

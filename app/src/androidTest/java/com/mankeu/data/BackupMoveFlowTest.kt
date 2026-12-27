@@ -69,7 +69,8 @@ class BackupMoveFlowTest {
     private lateinit var expectedSummary: MonthlySummary
     private lateinit var expectedBuyers: List<ContactEntity>
 
-    @Test fun restoreWhileSyncIsEnabledDoesNotPresentLocalTradeCostAsCertain() = runBlocking {
+    /** DEC-059: every phone works the cost out from the same purchases, so sync no longer makes it unknown. */
+    @Test fun restoreWhileSyncIsEnabledKeepsTheCostOfTradedGoods() = runBlocking {
         val business = database.financeDao().getBusinesses().single()
         val project = database.financeDao().getProjects(business.id).single()
         val traded = repository.products(project.id).first().single { it.product.name == "Air" }
@@ -80,7 +81,8 @@ class BackupMoveFlowTest {
         val bytes = manager.create(password)
         com.mankeu.sync.SyncEngine(database).enable()
         manager.restore(manager.prepareRestore(bytes, password), password)
-        assertEquals(false, repository.sales(project.id).first().single { it.sale.id == sale }.lines.single().costKnown)
+        val line = repository.sales(project.id).first().single { it.sale.id == sale }.lines.single()
+        assertEquals(5_000L to true, line.hppRupiah to line.costKnown)
     }
 
     @Test fun savedFileRestoresTheSameMonthlySummaryAndBuyerListAfterErase() = runBlocking {

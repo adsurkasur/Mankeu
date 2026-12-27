@@ -42,6 +42,23 @@ class SyncEngineTest {
         assertEquals(0, BigDecimal.TEN.compareTo(b.repository.products(project).first().single().stock))
     }
 
+    /** DEC-059: the cost of goods bought on one phone and sold on the other follows the purchase, also when it is corrected. */
+    @Test fun bothPhonesReachTheSameCostForTradedGoods() = runBlocking {
+        val (_, project) = a.repository.createBusinessWithUnit("Usaha dagang", "Utama")
+        val water = a.repository.saveProduct(project, null, ProductDraft("Air", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 7000)), emptyList(), kind = com.mankeu.domain.ItemKind.TRADED))
+        val bought = a.repository.recordTradePurchase(water, BigDecimal("10"), 50_000, LocalDate.of(2026, 10, 20))
+        suspend fun sync() = listOf(a, b, a, b).forEach { assertEquals(0, SyncCoordinator(it.engine, store).syncOnce(passphrase).rejected) }
+        suspend fun cost(phone: Device) = phone.repository.sales(project).first().single().lines.single().let { if (it.costKnown) it.hppRupiah else null }
+        sync()
+        b.repository.saveSale(project, null, com.mankeu.data.SaleDraft(null, LocalDate.of(2026, 10, 21), null, 0, "", listOf(com.mankeu.data.SaleLineDraft(water, "botol", "2", 7_000)), 14_000))
+        assertEquals(10_000L, cost(b))
+        sync()
+        assertEquals(10_000L, cost(a))
+        a.repository.updateTradePurchase(bought, BigDecimal("10"), 60_000, LocalDate.of(2026, 10, 20))
+        sync()
+        assertEquals(listOf(12_000L, 12_000L), listOf(cost(a), cost(b)))
+    }
+
     @Test fun newSchema14FieldsAndFreeLineSyncWithoutLoss() = runBlocking {
         val (business, project) = a.repository.createBusinessWithUnit("Usaha uji", "Utama")
         val db = a.database.openHelper.writableDatabase

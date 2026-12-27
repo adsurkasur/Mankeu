@@ -118,4 +118,34 @@ class CorrectionTest {
         val walkIn = sell(1, today)
         assertTrue(runCatching { repo.deleteSalePayment(note(walkIn).payments.single().id) }.isFailure)
     }
+
+    /** DEC-059: closing a branch puts it away with everything in it, and it can be opened again. */
+    @Test fun aHiddenBranchComesBackWithItsProductsAndRecords() = runBlocking {
+        val second = repo.createProject(businessId, "Cabang 2")
+        val tea = repo.saveProduct(second, null, ProductDraft("Teh", "gelas", "1", listOf(SaleUnitDraft(name = "gelas", contentText = "1", priceRupiah = 4_000)), emptyList(), kind = ItemKind.TRADED))
+        repo.recordTradePurchase(tea, BigDecimal("10"), 20_000, yesterday)
+        assertEquals(ScopeRemoval.ARCHIVED, repo.removeProject(second))
+        assertEquals(listOf("Umum"), repo.projects(businessId).first().map { it.name })
+        assertEquals(listOf("Cabang 2"), repo.archivedProjects.first().map { it.name })
+
+        repo.restoreProject(second)
+        assertEquals(emptyList<String>(), repo.archivedProjects.first().map { it.name })
+        assertEquals(10, repo.products(second).first().single().stock.toInt())
+        val books = repo.books(second).first().single { it.mode == BookMode.REALIZATION.name }.id
+        assertEquals(-20_000L, repo.accountingSummary(books).first().cashBalanceRupiah)
+    }
+
+    /** A business brings back the branches put away with it, not one that was closed before. */
+    @Test fun aHiddenBusinessComesBackWithoutTheBranchClosedEarlier() = runBlocking {
+        buy("10", 50_000, yesterday)
+        val closed = repo.createProject(businessId, "Cabang tutup")
+        repo.saveProduct(closed, null, ProductDraft("Teh", "gelas", "1", listOf(SaleUnitDraft(name = "gelas", contentText = "1", priceRupiah = 4_000)), emptyList(), kind = ItemKind.TRADED))
+        repo.removeProject(closed)
+        Thread.sleep(5)
+        repo.createBusinessWithUnit("Usaha lain", "Umum")
+        assertEquals(ScopeRemoval.ARCHIVED, repo.removeBusiness(businessId))
+        repo.restoreBusiness(businessId)
+        assertEquals(listOf("Umum"), repo.projects(businessId).first().map { it.name })
+        assertEquals(10, stock())
+    }
 }

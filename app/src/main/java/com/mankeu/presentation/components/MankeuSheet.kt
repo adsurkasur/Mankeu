@@ -1,40 +1,94 @@
 package com.mankeu.presentation.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.mankeu.R
 import com.mankeu.presentation.FeedbackEvent
 import com.mankeu.presentation.LocalFeedback
+import com.mankeu.presentation.LocalMotion
+
+/**
+ * The panel every sheet of the app sits on. Without motion (chosen here, or "Remove animations" in Android) it is a plain
+ * dialog at the bottom: Material's sheet slides itself out of sight when the keyboard comes up in one jump, and the form
+ * the owner is typing into disappears. Nothing here is dragged, so nothing is lost.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MankeuBottomSheet(onDismissRequest: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    if (LocalMotion.current.enabled) {
+        ModalBottomSheet(
+            onDismissRequest = onDismissRequest,
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            modifier = modifier,
+            sheetGesturesEnabled = false,
+            dragHandle = null,
+            // Material 3's own bottom-sheet container tone. Stated rather than left to the default so
+            // the sheet keeps a visible step above the page in both themes without a drop shadow,
+            // which is a light-mode device and turns into a hard rim on a dark surface.
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 0.dp,
+            contentWindowInsets = { WindowInsets.statusBars },
+            content = content,
+        )
+    } else {
+        Dialog(onDismissRequest, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                val close = stringResource(R.string.action_close)
+                Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, indication = null, onClickLabel = close, onClick = onDismissRequest))
+                Surface(
+                    modifier.statusBarsPadding().widthIn(max = BottomSheetDefaults.SheetMaxWidth).fillMaxWidth(),
+                    shape = BottomSheetDefaults.ExpandedShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                ) { Column(content = content) }
+            }
+        }
+    }
+}
 
 /**
  * The app's one modal surface.
@@ -80,25 +134,12 @@ fun MankeuSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     require(confirmBlockedReason == null || confirmBlockedReason.isNotBlank()) { "A blocked confirmation needs a visible reason" }
-    // Kept internal: `rememberModalBottomSheetState` is experimental, and as a default parameter it
-    // is evaluated at every call site, which would force @OptIn on every caller.
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var attempted by rememberSaveable { mutableStateOf(false) }
     val feedback = LocalFeedback.current
-    ModalBottomSheet(
+    MankeuBottomSheet(
         // Scrim tap and back all land here; the buttons below call their own handlers.
         onDismissRequest = { feedback(FeedbackEvent.TAP); onDismiss() },
-        sheetState = sheetState,
         modifier = modifier,
-        sheetGesturesEnabled = false,
-        dragHandle = null,
-        // Material 3's own bottom-sheet container tone. Stated rather than left to the default so
-        // the sheet keeps a visible step above the page in both themes without a drop shadow,
-        // which is a light-mode device and turns into a hard rim on a dark surface.
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 0.dp,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Column(
             Modifier

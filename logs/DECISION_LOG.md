@@ -1,5 +1,12 @@
 # Decision Log (Architecture Decision Records)
 
+### [DEC-061] Panduan utama ada di dalam aplikasi, sebagai latihan di layar asli
+- **Tanggal**: 2026-12-27; **status**: diterapkan. Arahnya dikonfirmasi pemilik ("panduan in app yang interaktif as in how to operate the app and actually understanding it"); bentuknya usulan implementasi.
+- **Konteks**: Pelajaran "Pahami usahamu" sudah interaktif, tetapi cara pakainya hanya teks bernomor dan tombol yang membuka halamannya.
+- **Keputusan**: "Warung latihan" menjalankan aplikasi yang sama (`PracticeActivity`) di atas database Room yang hanya ada di memori. Pemandu di atas layar meminta satu tindakan, menunggu sampai catatannya benar-benar ada, lalu menunjukkan perubahan uang dan untung beserta sebabnya. Berkas, cadangan, akun dan pengaturan tidak bisa dibuka dari sana. Pintunya di Beranda yang masih kosong dan di Bantuan. Halaman `docs/panduan/index.html` hanya salinan dari teks yang sama untuk dikirim atau dicetak; aplikasi tidak bergantung padanya.
+- **Alasan dan alternatif**: Tur sorotan sudah ditolak di DEC-027 dan tidak membuat orang mencoba sendiri. Usaha contoh di database asli bisa ikut tersinkron, tercadangkan dan tertukar dengan catatan sungguhan. Video di dalam aplikasi menambah ukuran dan tidak interaktif.
+- **Komponen**: PracticeActivity, guide/Practice, MankeuApp, HomeScreen, HelpUi, AndroidManifest, `docs/guide/help_strings.py`, PracticeTest, GuidesTest.
+
 ### [DEC-060] Setiap layar menjawab satu pertanyaan pemilik
 - **Tanggal**: 2026-12-27; **status**: diterapkan di kode, belum diuji menyeluruh di perangkat. Arah (desain by intent, grafik ramping, literatur UMKM) dikonfirmasi pemilik; rinciannya usulan implementasi.
 - **Konteks**: Laporan memakai istilah akuntansi, bulan lalu tidak bisa dibuka, dan grafik kas satu batang memenuhi layar.

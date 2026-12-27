@@ -1,6 +1,6 @@
 ---
 status: implemented-baseline
-last_verified: 2026-10-22
+last_verified: 2026-12-27
 audience: human-and-ai
 sensitivity: internal
 evidence_basis:
@@ -14,7 +14,7 @@ evidence_basis:
 ## Experience principles
 
 1. **Record first, organize progressively.** A user in the field can save a valid transaction with a few required inputs and add detail later.
-2. **Use business language.** Prefer `Uang Masuk`, `Uang Keluar`, `Setoran Modal`, `Ambil Pribadi`, and `Unit Usaha`; accounting detail remains available as explanation.
+2. **Use business language.** Prefer untung, rugi, modal barang, belanja, uang di tangan, and cabang; the word list and its reasons are in `docs/design/DASAR_DESAIN.md`, and `ScreenLanguageTest` refuses accounting terms.
 3. **No silent change.** Every import and every data cleanup leaves a visible notice; import never guesses (DEC-012).
 4. **No dead ends.** Error states explain the impact and the next safe action.
 5. **One meaning everywhere.** Amount, category, unit, and financing terms must not change meaning across entry, reports, import, and export.
@@ -27,9 +27,9 @@ Compact-width destinations (bottom bar; rail from 840dp):
 - `Beranda` (U4): one main number "Untung bulan ini" (tap for its lines), "Uang di tangan", quick Jual / Belanja /
   Produksi, who has not paid by name (top 3) with "Terima bayar", supplier debt when any, low-stock warnings,
   "Rencana usaha ›"; with no records, three first steps instead;
-- `Catatan`: entry form and record list with Ubah/Hapus;
-- `Stok`: stock items of the selected unit and shared items;
-- `Laporan`: Laba Rugi dan Arus Kas, Kelayakan & BEP, Uang vs rencana (uang masuk/keluar, bukan untung).
+- `Catatan`: every record by day; tap one to correct or delete it;
+- `Produk`: what is sold with cost, price, profit per unit and stock, then the materials;
+- `Laporan`: one month on one page, five questions (DEC-060); tap a bar for another month.
 
 There is no Rencana/Realisasi switch (U4, spec #4). The header shows the business name (the unit only once a second
 unit exists, #15) and one labelled `Lainnya` menu: Rencana usaha (its own page), Kontak, Kategori, Bantuan, Cadangan,
@@ -56,9 +56,8 @@ Ambil dari / Simpan ke Excel, Pengaturan. A record speed dial sits on Catatan.
 
 1. Explain in one screen that data stays on this device by default and no login is required.
 2. Ask for a business name. The application never creates one on the user's behalf — see D-015.
-3. Ask for a first unit (`Unit Usaha`: branch, field, season). It is not optional and no `Umum` unit is invented; a
-   book pair only exists once the user has named the scope it belongs to.
-4. No spotlight tours or welcome card (redesign spec #16): the flow must be clear without them, and help is the ? button and Pusat Bantuan.
+3. A new business starts with one branch, `Utama`, so the owner can record at once; more branches are added when needed.
+4. No spotlight tours or welcome card (redesign spec #16): the flow must be clear without them. An owner who wants to try first opens "warung latihan" (DEC-061): the real screens on in-memory records, with a coach that waits for each record and explains what it did to money and profit.
 5. Defer account, Drive, research consent, and optional templates until relevant.
 
 No onboarding page may block offline use merely to obtain analytics, authentication, or marketing data.
@@ -67,7 +66,7 @@ No onboarding page may block offline use merely to obtain analytics, authenticat
 
 Import reads only the Mankeu template (DEC-012). A file that is not the template is refused with the exact missing or renamed sheets and columns and a button to download the template.
 
-The preview states what will be added to the selected unit: transactions with money in and out, plan lines, products, stock, the new categories that will be created, conflicts that block the commit, and a duplicate warning when the same file was imported before. After commit, a notice says what was added. **Batalkan impor** in the import history deletes what the batch added and keeps the batch as history.
+The preview states what will be added to the selected unit: transactions with money in and out, plan lines, products, stock, the new categories that will be created, conflicts that block the commit, and a duplicate warning when the same file was imported before. After commit, a notice says what was added. **Batalkan pengambilan data** in the history deletes what the batch added and keeps the batch as history.
 
 ## Empty, loading, and error states
 

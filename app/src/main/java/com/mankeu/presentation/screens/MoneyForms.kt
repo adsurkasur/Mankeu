@@ -278,7 +278,7 @@ fun MoneyFormScreen(
             }
             if (mode == MoneyFormMode.CAPITAL) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    listOf(false to R.string.capital_in, true to R.string.capital_out).forEachIndexed { i, (out, label) ->
+                    listOf(false to R.string.kind_capital_in, true to R.string.kind_capital_out).forEachIndexed { i, (out, label) ->
                         SegmentedButton(
                             selected = outgoing == out,
                             onClick = { outgoing = out },

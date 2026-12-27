@@ -25,6 +25,7 @@ itu tidak ditampilkan.
 | Laporan | Untung atau rugi? Dari mana? Uangnya ke mana? Harus jualan berapa? Paling banyak keluar untuk apa? | Satu halaman, satu bulan, lima kartu dengan urutan pertanyaan itu |
 | Rencana usaha | Kalau aku mulai atau menambah usaha, target penjualannya cukup? | Penjualan minimal, untung kalau target tercapai, modal yang dibutuhkan |
 | Pahami usahamu (Bantuan) | Kenapa angkanya begitu? | Empat pelajaran yang bisa dicoba |
+| Warung latihan (Beranda kosong, Bantuan) | Bagaimana cara memakainya, dan apa akibatnya pada uang dan untungku? | Tujuh langkah di layar asli; tiap langkah menunjukkan uang dan untung sebelum dan sesudahnya |
 
 ## Keputusan dan alasannya
 
@@ -37,6 +38,7 @@ itu tidak ditampilkan.
 | "Cocokkan uang" dari Beranda | Menghitung laci dan membandingkannya dengan catatan termasuk aturan sederhana yang terbukti dipraktikkan; pelatihan akuntansi biasa tidak memberi perubahan berarti | 6 |
 | Penjualan minimal ditulis sebagai rupiah sebulan, tanpa istilah titik impas | Istilah akuntansi membuat pemilik bingung harus mulai dari mana | 2, 6 |
 | Panduan berisi pelajaran yang bisa dicoba, dengan contoh warung | Panduan praktik lokal ditambah dorongan yang mudah dilihat menaikkan praktik usaha dan untung pada pengecer di Indonesia | 3 |
+| Latihan dilakukan di layar asli dengan catatan sementara, bukan tur yang menunjuk tombol | Pemilik mengerjakan sendiri dan melihat akibatnya; catatan sungguhan tidak tersentuh | pilihan desain; arah dari pemilik, DEC-061 |
 | Batang tipis enam bulan; bulan kosong dibiarkan kosong; ketuk batang untuk pindah bulan | Pertanyaannya adalah "membaik atau tidak", dan itu dibaca dari beberapa bulan berdampingan. Satu batang selebar layar tidak menjawab apa pun | 10, pilihan desain |
 | Batang mendatar menggantikan lingkaran komposisi biaya | Panjang dari satu garis awal lebih mudah dibandingkan daripada sudut atau luas | 10 |
 | Bulan yang masih berjalan tidak diberi panah naik/turun | Tanggal 3 selalu tampak anjlok dibanding sebulan penuh | pilihan desain |

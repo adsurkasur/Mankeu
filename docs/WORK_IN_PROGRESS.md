@@ -78,8 +78,9 @@ Merawat panduan dalam aplikasi:
   `GuidesTest` gagal bila ada artikel tanpa gambar.
 
 Merawat panduan penggunaan (`docs/panduan/`):
-- Tampilan berubah → `scripts/capture_module_screenshots.ps1` (emulator menyala), lalu periksa gambar dan angka
-  yang dikutip di naskah. Keputusan isi (grill Q1–Q11) ada di riwayat Git berkas ini, 2026-10-21.
+- Tampilan berubah → `scripts/capture_help_screenshots.ps1`, `python -I scripts/walk_guide.py emulator-5560` (video dan
+  gambar formulir; menghapus data aplikasi di emulator itu), lalu `python -I docs/guide/build_panduan.py`.
+- Gambar toko dibuat dari tangkapan yang sama: `py -I scripts/make_store_screenshots.py`.
 
 ---
 

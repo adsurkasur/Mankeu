@@ -166,6 +166,10 @@ fun ProductEditorScreen(
     val nameFocusRequester = remember { FocusRequester() }
     val yieldFocusRequester = remember { FocusRequester() }
     val unitFocusRequester = remember { FocusRequester() }
+    val priceFocusRequester = remember { FocusRequester() }
+    var priceTouched by rememberSaveable { mutableStateOf(false) }
+    // Sold only by the piece, the usual case: its price is a field here, not a row that opens a sheet.
+    val onlyUnit = units.singleOrNull()?.takeIf { it.content == "1" }
     val yieldText = if (withRecipe) batchYield else "1"
     val yieldQuantity = TransactionCalculation.parseQuantity(yieldText)
     val recipe = (if (kind == ItemKind.TRADED.name && existing == null) emptyList() else lines).mapNotNull { line ->
@@ -219,6 +223,7 @@ fun ProductEditorScreen(
                 name.isBlank() -> { nameTouched = true; nameFocusRequester.requestFocus(); true }
                 baseUnit.isBlank() && otherUnit -> { unitTouched = true; unitFocusRequester.requestFocus(); true }
                 yieldQuantity == null || yieldQuantity <= existingLoss -> { yieldTouched = true; yieldFocusRequester.requestFocus(); true }
+                onlyUnit != null && (onlyUnit.price.toLongOrNull() ?: 0) <= 0 -> { priceTouched = true; priceFocusRequester.requestFocus(); true }
                 else -> false
             }
         },
@@ -262,6 +267,7 @@ fun ProductEditorScreen(
         )
 
         if (existing == null) {
+            HideKeyboardFor(kindExpanded)
             ExposedDropdownMenuBox(expanded = kindExpanded, onExpandedChange = { kindExpanded = it }) {
                 OutlinedTextField(
                     value = stringResource(kindLabel(ItemKind.valueOf(kind))),
@@ -371,6 +377,21 @@ fun ProductEditorScreen(
         }
 
         // What it is sold in.
+        if (onlyUnit != null) {
+            val price = onlyUnit.price.toLongOrNull()
+            val missing = priceTouched && (price ?: 0) <= 0
+            val profit = unitCosts[0]?.profitRupiah?.takeIf { price != null }
+            MoneyInput(
+                label = stringResource(R.string.editor_price_per, onlyUnit.name.ifBlank { unitLabel }),
+                value = price, onValueChange = { units[0] = onlyUnit.copy(price = it?.toString().orEmpty()) },
+                fieldModifier = Modifier.focusRequester(priceFocusRequester), isError = missing,
+                supportingText = when {
+                    missing -> ({ Text(stringResource(R.string.form_need_price)) })
+                    profit != null -> ({ Text(stringResource(if (profit < 0) R.string.sale_result_loss else R.string.sale_result_profit, kotlin.math.abs(profit).toRupiah())) })
+                    else -> null
+                },
+            )
+        } else {
         SectionLabel(stringResource(R.string.editor_units))
         Column {
             units.forEachIndexed { index, unit ->
@@ -386,6 +407,7 @@ fun ProductEditorScreen(
                 )
                 HorizontalDivider()
             }
+        }
         }
         OutlinedButton(onClick = { editingUnit = -1 }, shape = RoundedCornerShape(8.dp)) { Text(stringResource(R.string.editor_add_unit_row)) }
 
@@ -483,6 +505,7 @@ private fun RecipeLineSheet(line: LineInput, materials: List<StockItem>, onDismi
         },
     ) {
         if (draft.materialId != null) {
+            HideKeyboardFor(materialExpanded)
             ExposedDropdownMenuBox(expanded = materialExpanded, onExpandedChange = { materialExpanded = it }) {
                 OutlinedTextField(
                     value = material?.name ?: draft.name, onValueChange = {}, readOnly = true, singleLine = true,

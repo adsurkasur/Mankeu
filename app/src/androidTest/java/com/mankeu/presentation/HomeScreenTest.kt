@@ -213,6 +213,24 @@ class HomeScreenTest {
         exists("Belum ada yang bisa dilaporkan")
     }
 
+    /** DEC-060: counting the drawer turns a difference into the missing record, with the amount already filled in. */
+    @Test
+    fun aShortDrawerBecomesARecordAndThenMatches() {
+        val ids = runBlocking { GoldenData.buSri(repository, database) }
+        val recorded = runBlocking { repository.accountingSummary(ids.bookId).first().cashBalanceRupiah }
+        start()
+        click("Uang di tangan")
+        compose.onAllNodes(hasSetTextAction() and hasText("Uang yang ada sekarang", substring = true))[0].performTextInput("${recorded - 40_000}")
+        exists("Kurang Rp40.000")
+        click("Diambil untuk pribadi")
+        click("Ambil untuk pribadi")
+        click("Simpan")
+        compose.waitUntil(5_000) { runBlocking { repository.accountingSummary(ids.bookId).first().cashBalanceRupiah } == recorded - 40_000 }
+        click("Uang di tangan")
+        compose.onAllNodes(hasSetTextAction() and hasText("Uang yang ada sekarang", substring = true))[0].performTextInput("${recorded - 40_000}")
+        exists("Cocok.")
+    }
+
     /** Review I-2: Lainnya → Kategori / Cadangan returns to Beranda when the dialog closes, and the focus does not stick. */
     @Test
     fun kategoriAndCadanganFromLainnyaReturnWhereTheyCameFrom() {

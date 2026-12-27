@@ -68,6 +68,9 @@ class ProductEditorTest {
 
     private fun box(label: String, index: Int = 0) = compose.onAllNodes(hasSetTextAction() and hasText(label, substring = true))[index]
 
+    /** The price in the sheet of one more selling unit; the page itself says "Harga jual per bungkus". */
+    private fun sheetPrice() = compose.onNode(hasSetTextAction() and hasText("Harga jual"))
+
     private fun click(text: String) {
         compose.waitForIdle()
         val nodes = compose.onAllNodes(hasText(text, substring = true) and hasClickAction())
@@ -81,28 +84,25 @@ class ProductEditorTest {
 
     private fun fillKeripik() {
         box("Nama produk").performTextInput("Keripik")
-        // Zero yield must not reach ProductCosting.hpp (division by zero): no preview, no crash.
+        click("+ Bahan")
+        box("Jumlah (liter)").performTextInput("20")
+        click("Simpan")
+        // The yield is asked once there is a recipe. Zero must not reach ProductCosting.hpp (division by zero): no preview, no crash.
         box("Satu kali produksi menghasilkan").performTextInput("0")
         assertEquals(0, compose.onAllNodesWithText("Modal barang Rp", substring = true).fetchSemanticsNodes().size)
         box("Satu kali produksi menghasilkan").performTextClearance()
         box("Satu kali produksi menghasilkan").performTextInput("400")
-
-        click("+ Bahan")
-        box("Jumlah (liter)").performTextInput("20")
-        click("Simpan")
         click("+ Biaya lain")
         box("Biaya (mis. gas, upah)").performTextInput("Lain-lain")
         box("Biaya untuk sekali produksi").performTextInput("1900000")
         click("Simpan")
 
-        click("bungkus")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("8000")
         click("+ Satuan jual")
         box("Satuan").performTextInput("dus")
         box("Isi").performTextClearance()
         box("Isi").performTextInput("40")
-        box("Harga jual").performTextInput("300000")
+        sheetPrice().performTextInput("300000")
         click("Simpan")
     }
 
@@ -112,9 +112,7 @@ class ProductEditorTest {
         click("Dibeli untuk dijual")
         assertEquals(0, compose.onAllNodesWithText("Resep untuk sekali produksi", substring = true).fetchSemanticsNodes().size)
         box("Nama produk").performTextInput("Air minum")
-        click("bungkus")
-        box("Harga jual").performTextInput("7000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("7000")
         click("Simpan")
         assertEquals(com.mankeu.domain.ItemKind.TRADED, saved?.kind)
         assertEquals("1", saved?.batchYieldText)
@@ -128,10 +126,10 @@ class ProductEditorTest {
         box("Satuan").assertIsFocused()
         exists("Isi namanya dulu.")
         box("Satuan").performTextInput("dus")
-        box("Harga jual").performClick()
+        sheetPrice().performClick()
         box("Isi").performClick()
         exists("Isi harga lebih dari Rp0 dulu.")
-        box("Harga jual").performTextInput("300000")
+        sheetPrice().performTextInput("300000")
         click("Simpan")
         exists("dus")
     }
@@ -144,29 +142,24 @@ class ProductEditorTest {
         click("Simpan")
         box("Isi").assertIsFocused().performTextInput("12")
         click("Simpan")
-        box("Harga jual").assertIsFocused().performTextInput("60000")
+        sheetPrice().assertIsFocused().performTextInput("60000")
         click("Simpan")
         exists("dus")
     }
 
     @Test fun missingRecipeDoesNotPresentSellingPriceAsProfit() {
         open()
-        box("Satu kali produksi menghasilkan").performTextInput("1")
-        click("bungkus")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("8000")
         assertEquals(0, compose.onAllNodesWithText("untung Rp", substring = true).fetchSemanticsNodes().size)
     }
 
     @Test fun unpricedMaterialDoesNotPresentPartialCostOrProfitAsFinal() {
         open(materials = listOf(oil.copy(basePriceRupiah = 0)))
-        box("Satu kali produksi menghasilkan").performTextInput("1")
         click("+ Bahan")
         box("Jumlah (liter)").performTextInput("1")
         click("Simpan")
-        click("bungkus")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Satu kali produksi menghasilkan").performTextInput("1")
+        box("Harga jual per").performTextInput("8000")
         assertEquals(0, compose.onAllNodesWithText("untung Rp", substring = true).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText("Modal barang Rp", substring = true).fetchSemanticsNodes().size)
     }
@@ -182,9 +175,7 @@ class ProductEditorTest {
         exists("Singkong · 2 kg")
         box("Nama produk").performTextInput("Keripik")
         box("Satu kali produksi menghasilkan").performTextInput("10")
-        click("bungkus")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("8000")
         saveButton().performClick()
         assertEquals("singkong", saved!!.recipe.single().stockItemId)
         assertEquals("2", saved!!.recipe.single().quantityText)
@@ -214,8 +205,8 @@ class ProductEditorTest {
 
     @Test fun recipePerBatchGivesHppPerSaleUnitAndSaves() {
         open()
-        // On open: name and yield are the only boxes; recipe and units are rows and buttons.
-        assertEquals(2, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        // On open: name, "modal kalau tahu" and the price are the only boxes; the recipe is rows and buttons.
+        assertEquals(3, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
         saveButton().assertIsEnabled()
         fillKeripik()
 
@@ -242,7 +233,7 @@ class ProductEditorTest {
     @Test fun productNameIsValidatedAfterBlurAndClearsWhenValid() {
         open()
         box("Nama produk").performClick()
-        box("Satu kali produksi menghasilkan").performClick()
+        box("Modal per bungkus").performClick()
         exists("Isi namanya dulu.")
         box("Nama produk").performTextInput("Keripik")
         assertEquals(0, compose.onAllNodesWithText("Isi namanya dulu.", substring = true).fetchSemanticsNodes().size)
@@ -253,6 +244,10 @@ class ProductEditorTest {
         saveButton().performClick()
         exists("Isi namanya dulu.")
         box("Nama produk").assertIsFocused().performTextInput("Keripik")
+        click("+ Biaya lain")
+        box("Biaya (mis. gas, upah)").performTextInput("Gas")
+        box("Biaya untuk sekali produksi").performTextInput("10000")
+        click("Simpan")
         saveButton().performClick()
         exists("Isi hasil sekali buat lebih dari 0 dulu.")
         box("Satu kali produksi menghasilkan").assertIsFocused()
@@ -271,12 +266,9 @@ class ProductEditorTest {
     @Test fun customBaseUnitAlsoNamesTheFirstSaleUnit() {
         open()
         box("Nama produk").performTextInput("Keripik")
-        box("Satu kali produksi menghasilkan").performTextInput("10")
         compose.onNodeWithContentDescription("Tulis satuan sendiri").performClick()
         box("Satuan terkecil").performTextInput("karung")
-        click("karung")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("8000")
         saveButton().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
         assertEquals("karung", saved!!.baseUnit)
@@ -287,16 +279,14 @@ class ProductEditorTest {
     @Test fun aNewMaterialLineStartsOnAnUnusedMaterial() {
         open(listOf(oil, cassava))
         box("Nama produk").performTextInput("Keripik")
-        box("Satu kali produksi menghasilkan").performTextInput("400")
         click("+ Bahan")
         box("Jumlah (liter)").performTextInput("20")
         click("Simpan")
+        box("Satu kali produksi menghasilkan").performTextInput("400")
         click("+ Bahan")
         box("Jumlah (kg)").performTextInput("50")
         click("Simpan")
-        click("bungkus")
-        box("Harga jual").performTextInput("8000")
-        click("Simpan")
+        box("Harga jual per").performTextInput("8000")
         saveButton().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
 

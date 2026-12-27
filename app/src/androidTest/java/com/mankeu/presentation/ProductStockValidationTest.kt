@@ -25,7 +25,7 @@ class ProductStockValidationTest {
     @Test fun invalidProductionFocusesQuantityAndValidInputSaves() {
         val saved = mutableListOf<BigDecimal>()
         compose.setContent { MankeuTheme { ProductionSheet(record, emptyList(), {}, { q, _ -> saved += q }) } }
-        val quantity = compose.onNode(hasContentDescription(t(R.string.production_batches)) and hasSetTextAction())
+        val quantity = compose.onNode(hasContentDescription(t(R.string.production_pieces, "bungkus")) and hasSetTextAction())
         quantity.performClick().performTextReplacement("0")
         compose.onNodeWithText(t(R.string.entry_date), substring = true).performClick()
         compose.onAllNodesWithText(t(R.string.action_cancel)).let { it[it.fetchSemanticsNodes().size - 1] }.performClick()

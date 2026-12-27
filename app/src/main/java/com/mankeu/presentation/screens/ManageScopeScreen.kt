@@ -26,9 +26,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import com.mankeu.presentation.components.MankeuBottomSheet
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -80,15 +79,7 @@ fun ManageScopeSheet(
     onRestoreBusiness: (String) -> Unit = {},
     onRestoreProject: (String) -> Unit = {},
 ) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        sheetGesturesEnabled = false,
-        dragHandle = null,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = 0.dp,
-    ) {
+    MankeuBottomSheet(onDismissRequest = onDismiss) {
         Box(Modifier.fillMaxWidth()) {
             ManageScopeScreen(
                 state = state,

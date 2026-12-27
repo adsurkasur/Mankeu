@@ -39,6 +39,9 @@ android {
         }
     }
 
+    // The language is chosen inside the app, so every install needs both.
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         release {
             // R8 for the production release (DEC-023): smaller download. Checked on the emulator with

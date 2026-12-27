@@ -10,13 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - Satu cara menghitung untung; untung selalu tampil dan ditandai perkiraan bila datanya kurang (DEC-059).
 - Istilah di layar memakai bahasa sehari-hari, dan "cabang" dipakai di mana-mana.
 - PDF dimulai dengan untung serta sumber dan penggunaan uang.
+- Tombol + di Catatan kini bertuliskan "Catat".
+- Tombol Jual dan Belanja tampil di Beranda begitu ada produk; Produksi hanya tampil kalau ada barang buatan sendiri atau belum ada produk.
+- Lembar belanja dagangan menunjukkan harga per satuan di bawah total.
+- Harga jual diisi langsung di formulir produk; lembar satuan hanya muncul kalau barang dijual dalam lebih dari satu satuan.
 
 ### Added
+- "Warung latihan": belajar memakai Mankeu di layar aslinya, dipandu langkah demi langkah, tanpa mengubah catatan usaha (DEC-061).
 - "Cocokkan uang" di Beranda untuk membandingkan catatan dengan uang di laci.
 - "Pahami usahamu": empat pelajaran interaktif di Bantuan, dan panduan web di `docs/panduan/index.html`.
 - Cabang yang disembunyikan bisa ditampilkan lagi.
 
 ### Fixed
+- Bahasa kedua ikut terpasang dari app bundle, sehingga ganti bahasa di dalam aplikasi tidak bergantung pada bahasa HP.
+- Papan ketik menutup saat daftar pilihan produk dibuka, sehingga tidak menutupi sisa formulir.
+- Tanpa animasi, lembar isian memakai dialog biasa agar tidak hilang saat papan ketik muncul (belum diuji di layar).
 - Nota, belanja dagangan dan hitung stok dari hari sebelumnya bisa dicatat, diubah atau dihapus walau sudah ada penjualan sesudahnya; stok dan modal dihitung ulang (DEC-058).
 - Nota lunas tanpa pelanggan bisa dikoreksi; pembayarannya mengikuti total baru.
 - Menjual lebih dari stok tercatat tidak lagi menghilangkan modal seluruh baris.

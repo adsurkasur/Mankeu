@@ -224,7 +224,7 @@ class MoneyFormsTest {
         open(MoneyFormMode.CAPITAL)
         assertEquals(2, boxes())
         assertEquals(0, compose.onAllNodesWithText(prive.name).fetchSemanticsNodes().size)
-        compose.onNodeWithText(t(R.string.capital_out)).performClick()
+        compose.onNodeWithText(t(R.string.kind_capital_out)).performClick()
         box(t(R.string.entry_amount)).performTextInput("200000")
         save()
         compose.waitForIdle()

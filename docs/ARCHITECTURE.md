@@ -1,6 +1,6 @@
 ---
 status: implemented
-last_verified: 2026-10-22
+last_verified: 2026-12-27
 audience: human-and-ai
 sensitivity: internal
 evidence_basis:
@@ -19,12 +19,12 @@ This choice can be revisited if an iOS requirement becomes funded and concrete. 
 
 ## Stack in use
 
-| Concern | In use (schema 12) |
+| Concern | In use (schema 15) |
 | --- | --- |
 | Language | Kotlin |
 | UI | Jetpack Compose + Material 3 adaptive layouts |
 | State | One `AppViewModel` exposing `StateFlow<AppUiState>`; coroutines and Room `Flow` |
-| Local structured data | Room over SQLite, schema 12, exported schemas in `app/schemas/` |
+| Local structured data | Room over SQLite, schema 15, exported schemas in `app/schemas/` |
 | Preferences | `SharedPreferences` via `AppPreferencesState` (DataStore considered and rejected, D-082) |
 | Background work | None scheduled; backup, export and import run on user action in coroutines |
 | File selection/export | Android Storage Access Framework |
@@ -55,7 +55,7 @@ Pure domain model and calculation policies
 Repositories ── Room / files / importers / optional remote adapters
 ```
 
-- **Domain** (`domain/`): money, five cash event types, balanced journals (`LedgerPolicy`), business plan and break-even (`PlanCalculator`, `ActualBepCalculator`), stock, cash-flow schedules. No Android dependency.
+- **Domain** (`domain/`): money, five cash event types, balanced journals (`LedgerPolicy`), business plan and break-even (`PlanCalculator`), profit and minimum sales (`ProfitCalculator`, `MonthlySummary`), stock, cash-flow schedules. No Android dependency.
 - **Data** (`data/`): Room entities and DAO, `FinanceRepository` as the single write funnel (every rule enforced inside `withTransaction`), migrations, legacy cleanups for old schemas and backups.
 - **I/O** (`importer/`, `exporter/`, `backup/`, `sync/`): template import and export, PDF, encrypted backup, Drive client, sync.
 - **Presentation:** Compose routes, state holders, formatting, adaptive layout, accessibility.

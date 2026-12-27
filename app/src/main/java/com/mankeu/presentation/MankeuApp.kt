@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import com.mankeu.presentation.components.MankeuTooltip
 
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +46,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +107,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mankeu.R
 import com.mankeu.presentation.guide.HelpArticle
+import com.mankeu.PracticeActivity
 import com.mankeu.presentation.guide.HelpCenter
+import com.mankeu.presentation.guide.LocalOpenPractice
 import com.mankeu.presentation.guide.HelpSheet
 import com.mankeu.presentation.guide.articlesFor
 import com.mankeu.presentation.guide.LocalOpenHelp
@@ -179,6 +185,8 @@ fun MankeuApp(
     viewModel: AppViewModel,
     /** Help screenshots only: show this article's place highlighted, without the card or offers. */
     captureShow: HelpArticle? = null,
+    /** The practice stall only: the coach above the app. Files, backup, account and settings are out of reach there. */
+    practice: (@Composable (AppUiState) -> Unit)? = null,
 ) {
     val prefs = rememberAppPreferencesState()
     val systemDark = isSystemInDarkTheme()
@@ -467,11 +475,19 @@ fun MankeuApp(
     }
     // A Kategori/Cadangan focus belongs to one visit of Berkas dan Data, never a later one (U4 review I-2).
     LaunchedEffect(overlay) { if (overlay != Overlay.DATA) dataFocus = DataFocus.NONE }
+    val outOfReach = practice != null && (overlay == Overlay.DATA || overlay == Overlay.SETTINGS)
+    LaunchedEffect(outOfReach) {
+        if (outOfReach) {
+            overlay = Overlay.NONE
+            viewModel.message.value = UiText.of(R.string.practice_out_of_reach)
+        }
+    }
 
     val feedback = rememberFeedback(prefs.hapticsEnabled, prefs.soundEnabled)
     CompositionLocalProvider(
         LocalFeedback provides feedback,
         LocalOpenHelp provides openHelp,
+        LocalOpenPractice provides if (practice != null) null else ({ context.startActivity(Intent(context, PracticeActivity::class.java)) }),
     ) {
         MankeuTheme(darkTheme = darkTheme, motion = motion) {
             // Snackbar text arrives from the ViewModel as a UiText (a string id plus args) so the
@@ -499,9 +515,12 @@ fun MankeuApp(
                     viewModel.clearTransferState()
                 }
             }
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            practice?.invoke(state)
+            // The coach already sits below the status bar, so the page under it must not leave room for one.
+            Box(Modifier.weight(1f).then(if (practice != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
                         AnimatedContent(
-                            targetState = overlay,
+                            targetState = if (outOfReach) Overlay.NONE else overlay,
                             transitionSpec = {
                                 val opening = targetState != Overlay.NONE
                                 val enterMillis = maxOf(motion.mediumMillis, 1)
@@ -999,6 +1018,7 @@ fun MankeuApp(
 
                 LanguageSwitchOverlay(visible = switchingLanguage)
             }
+            }
         }
     }
 }
@@ -1201,7 +1221,7 @@ private fun ScopeHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ScopeSummary(state = state, onClick = onManageScope, modifier = Modifier.weight(1f))
-            Box {
+            if (LocalOpenPractice.current != null) Box {
                 TextButton(onClick = { menuOpen = true }) {
                     Icon(Icons.Default.Menu, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(Space.Small))

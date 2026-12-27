@@ -55,16 +55,6 @@ class ScreenLanguageTest {
     }
 
     @Test
-    fun `pengecualian hanya awalan string laporan formal yang disebutkan`() {
-        formalStringPrefixes.forEach { prefix ->
-            assertEquals(emptySet<String>(), violations(listOf(ScreenString("${prefix}example", "piutang HPP"))))
-        }
-        listOf("reports_empty_body", "reports_subtitle", "plan_subtitle", "feasibility_title", "home_example").forEach { name ->
-            assertEquals(setOf("$name|piutang"), violations(listOf(ScreenString(name, "piutang"))))
-        }
-    }
-
-    @Test
     fun `xml diperiksa nilainya termasuk entitas dan markup tanpa komentar atau nama`() {
         assertEquals(setOf("example|piutang", "example|arus kas"), violations(readStrings("""
             <resources>
@@ -110,13 +100,11 @@ class ScreenLanguageTest {
     }
 
     private fun violations(strings: List<ScreenString>): Set<String> = strings.flatMap { string ->
-        if (formalStringPrefixes.any(string.name::startsWith)) emptyList() else {
-            val text = string.text.replace("\\n", " ").replace("\\t", " ").replace(Regex("\\s+"), " ")
-            bannedWords.filter { word ->
-                val checkedText = if (word == "hpp") modalHpp.replace(text) { it.value.substringBeforeLast('(') } else text
-                wholeWord(word).containsMatchIn(checkedText)
-            }.map { word -> "${string.name}|$word" }.filterNot { it in ownerApprovedWords }
-        }
+        val text = string.text.replace("\\n", " ").replace("\\t", " ").replace(Regex("\\s+"), " ")
+        bannedWords.filter { word ->
+            val checkedText = if (word == "hpp") modalHpp.replace(text) { it.value.substringBeforeLast('(') } else text
+            wholeWord(word).containsMatchIn(checkedText)
+        }.map { word -> "${string.name}|$word" }.filterNot { it in ownerApprovedWords }
     }.toSortedSet()
 
     private fun baselineProblems(actual: Set<String>, baseline: Set<String>): List<String> = buildList {
@@ -144,15 +132,6 @@ class ScreenLanguageTest {
             "aset", "variabel", "workbook", "impor", "ekspor", "debit", "kredit", "jurnal", "r/c", "b/c", "bep", "rab", "anggaran",
             "cogs", "business unit", "ledger", "ratio", "inventory", "receivable", "payable", "projection", "realization",
             "drawing", "consignment", "cash flow", "asset", "variable cost", "credit", "journal", "break-even",
-        )
-
-        // Existing strings.xml families traced to ReportsScreen's FinancialsSection/FeasibilitySection
-        // and PlanCards.PlanBreakdownCard (formal analysis), 2026-11-12. No blanket reports_, plan_,
-        // feasibility_, help_ or general UI exemption. PDF currently has its own literal labels.
-        private val formalStringPrefixes = setOf(
-            "reports_operating_", "reports_income_note", "reports_cash_flow", "reports_cf_",
-            "reports_monthly_", "reports_financing_", "reports_working_capital", "reports_rc_ratio", "reports_bc_ratio",
-            "plan_bep_base", "plan_variable_total", "plan_vc_unit", "feasibility_bep_",
         )
 
         // Only HPP in parentheses immediately after a modal noun phrase, within the same clause.

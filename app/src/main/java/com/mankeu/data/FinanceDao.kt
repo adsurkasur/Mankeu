@@ -62,7 +62,7 @@ data class ConsignmentSoldLine(
 /** A trade purchase and its cash event, in base product units. */
 data class TradePurchaseRow(val id: String, val productId: String, val quantityText: String, val amountRupiah: Long, val dateEpochDay: Long, val createdAtEpochMillis: Long)
 
-data class TradeSaleHistoryRow(val saleId: String, val quantityText: String, val contentText: String, val dateEpochDay: Long, val createdAtEpochMillis: Long, val consignmentId: String?)
+data class TradeSaleLineRow(val id: String, val quantityText: String, val contentText: String, val hppRupiah: Long, val costKnown: Boolean, val imported: Boolean, val dateEpochDay: Long, val createdAtEpochMillis: Long)
 
 /** A purchase that names a material; the newest one prices it (DEC-028 §2). */
 data class MaterialPurchaseRow(val stockItemId: String, val unitPriceRupiah: Long)
@@ -525,11 +525,17 @@ interface FinanceDao {
     @Query("SELECT t.id, t.productId, t.quantityText, e.amountRupiah, e.dateEpochDay, e.createdAtEpochMillis FROM trade_purchases t JOIN financial_events e ON e.id=t.id WHERE t.productId=:productId")
     suspend fun getTradePurchaseHistory(productId: String): List<TradePurchaseRow>
 
-    @Query("SELECT s.id AS saleId, l.quantityText, l.contentText, s.dateEpochDay, s.createdAtEpochMillis, s.consignmentId FROM sale_lines l JOIN sales s ON s.id=l.saleId WHERE l.productId=:productId")
-    suspend fun getTradeSaleHistory(productId: String): List<TradeSaleHistoryRow>
+    @Query("SELECT l.id, l.quantityText, l.contentText, l.hppRupiah, l.costKnown, s.importBatchId IS NOT NULL AS imported, s.dateEpochDay, s.createdAtEpochMillis FROM sale_lines l JOIN sales s ON s.id=l.saleId WHERE l.productId=:productId")
+    suspend fun getTradeSaleLines(productId: String): List<TradeSaleLineRow>
 
-    @Query("SELECT COUNT(*) FROM sale_lines l JOIN sales s ON s.id=l.saleId WHERE l.productId=:productId AND l.costKnown=1 AND s.dateEpochDay>=:fromDate AND (:excludeSaleId IS NULL OR s.id != :excludeSaleId)")
-    suspend fun countKnownTradeSalesFrom(productId: String, fromDate: Long, excludeSaleId: String? = null): Int
+    @Query("UPDATE sale_lines SET hppRupiah=:hppRupiah, costKnown=:costKnown WHERE id=:lineId")
+    suspend fun setSaleLineCost(lineId: String, hppRupiah: Long, costKnown: Boolean)
+
+    @Query("UPDATE sale_lines SET costKnown=0 WHERE costKnown=1 AND productId=:productId AND saleId IN (SELECT id FROM sales WHERE dateEpochDay>=:fromDay)")
+    suspend fun forgetTradeCosts(productId: String, fromDay: Long)
+
+    @Query("SELECT COUNT(*) FROM sale_lines l JOIN sales s ON s.id=l.saleId WHERE l.productId=:productId AND l.costKnown=1 AND s.dateEpochDay>=:fromDate")
+    suspend fun countKnownTradeSalesFrom(productId: String, fromDate: Long): Int
 
     @Query("SELECT COUNT(*) FROM consignment_lines WHERE productId=:productId")
     suspend fun countTradeConsignmentLines(productId: String): Int

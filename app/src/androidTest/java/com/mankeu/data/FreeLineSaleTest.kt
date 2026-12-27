@@ -132,15 +132,13 @@ class FreeLineSaleTest {
         assertEquals(true, sale.lines.single().costKnown)
         assertEquals(25_000L, repo.monthlySummary(bookId, YearMonth.from(day)).first().profit.profitRupiah)
         assertEquals(0, BigDecimal("15").compareTo(repo.products(projectId).first().single { it.product.id == id }.stock))
-        assertTrue(runCatching { repo.recordTradePurchase(id, BigDecimal.ONE, 10_000, day.minusDays(1)) }.isFailure)
-        assertTrue(runCatching { repo.countProductStock(id, BigDecimal.TEN, day.minusDays(1), "") }.isFailure)
         assertTrue(runCatching { repo.recordProduction(id, BigDecimal.ONE, day, "") }.isFailure)
-        assertTrue(runCatching { repo.recordEvent(EventDraft(businessId, projectId, bookId, com.mankeu.domain.FinancialEventType.CASH_INCOME, 20_000, day.minusDays(1), "Jual", "Penjualan", productId = id, quantityText = "1", unit = "botol")) }.isFailure)
-        assertTrue(runCatching { repo.deleteEvent(firstPurchase) }.isFailure)
+        repo.deleteEvent(firstPurchase)
+        assertEquals(100_000L, repo.sales(projectId).first().single { it.sale.id == saleId }.hpp)
         com.mankeu.sync.SyncEngine(db).enable()
         val afterSyncEnabled = repo.sales(projectId).first().single { it.sale.id == saleId }
         assertEquals(false, afterSyncEnabled.lines.single().costKnown)
-        assertEquals(75_000L, afterSyncEnabled.hpp)
+        assertEquals(100_000L, afterSyncEnabled.hpp)
         assertTrue(repo.monthlySummary(bookId, YearMonth.from(day)).first().profit.profitIncomplete)
     }
 
@@ -151,7 +149,7 @@ class FreeLineSaleTest {
         assertEquals(1L, repo.sales(projectId).first().single { it.sale.id == saleId }.hpp)
     }
 
-    @Test fun laterPurchaseChangesMovingAverageAndProtectsEarlierSnapshots() = runBlocking {
+    @Test fun laterPurchaseChangesTheAverageOnlyForLaterSales() = runBlocking {
         val id = repo.saveProduct(projectId, null, ProductDraft("Gula", "kg", "1", listOf(SaleUnitDraft(name = "kg", contentText = "1", priceRupiah = 30_000)), emptyList(), kind = com.mankeu.domain.ItemKind.TRADED))
         repo.recordTradePurchase(id, BigDecimal("10"), 100_000, day.minusDays(3))
         val first = repo.saveSale(projectId, null, SaleDraft(null, day.minusDays(2), null, 0, "", listOf(SaleLineDraft(id, "kg", "5", 30_000)), 150_000))
@@ -160,8 +158,9 @@ class FreeLineSaleTest {
         val notes = repo.sales(projectId).first().associateBy { it.sale.id }
         assertEquals(50_000L, notes.getValue(first).hpp)
         assertEquals(75_000L, notes.getValue(second).hpp)
-        assertTrue(runCatching { repo.deleteSale(first) }.isFailure)
-        assertTrue(runCatching { repo.saveSale(projectId, null, SaleDraft(null, day.minusDays(1), null, 0, "", listOf(SaleLineDraft(id, "kg", "1", 30_000)), 30_000)) }.isFailure)
+        // Without the first sale 15 kg cost 200.000 when the second one was made.
+        repo.deleteSale(first)
+        assertEquals(66_667L, repo.sales(projectId).first().single().hpp)
     }
 
     @Test fun tradedPurchaseAddsStockAndRecordsCashExpense() = runBlocking {

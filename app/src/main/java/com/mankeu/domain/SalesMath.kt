@@ -44,6 +44,13 @@ object SalesMath {
         else -> SaleStatus.UNPAID
     }
 
+    /**
+     * A paid note without a customer has nobody to owe the difference, so correcting it corrects its
+     * one payment too (DEC-058). Any other note keeps its payments as they are.
+     */
+    fun paymentFollowsTotal(hasCustomer: Boolean, paymentCount: Int, paidRupiah: Long, oldTotalRupiah: Long): Boolean =
+        !hasCustomer && paymentCount == 1 && paidRupiah == oldTotalRupiah
+
     fun outstanding(totalRupiah: Long, paidRupiah: Long): Long = maxOf(0L, totalRupiah - paidRupiah)
 
     /**

@@ -1,5 +1,11 @@
 # Activity Log
 
+### [2026-12-27 18:55] [Claude (Opus 5.6) — semua catatan bisa diubah dan dihapus]
+- **Goal**: Memperbaiki temuan audit 2026-12-24 L1-L4 dan L8: catatan yang salah tidak bisa dikoreksi setelah ada penjualan sesudahnya.
+- **Actions**: Mengganti sembilan penolakan dengan satu hitung ulang modal dagangan dari riwayat; menambah ubah belanja dagangan, hapus pembayaran nota dan tombol hapus di form uang; pembayaran nota lunas tanpa pelanggan mengikuti koreksi nota; jumlah belanja mulai kosong; bantuan dan kalimat konfirmasi disesuaikan; komponen EventCard yang tidak dipakai dihapus. Rincian di DEC-058.
+- **Files**: TradeInventoryCost, SalesMath, FinanceDao, FinanceRepository, AppViewModel, MankeuApp, SharedComponents, EntryScreen, MoneyForms, ProductsScreen, SaleNoteScreens, strings (id/en), CorrectionTest (baru), TradeInventoryCostTest, FreeLineSaleTest, LedgerEntryScreenTest, MoneyFormsTest, PlanProductsTest, SaleNoteSendTest, DOMAIN_MODEL, rencana induk, DEC-058 dan changelog.
+- **Verification**: [verified] 213 test unit lulus. 269 test perangkat di 47 kelas: 258 lulus, 11 gagal; 10 di antaranya sama dengan sebelum perubahan (ImportCommitTest 3, OneNumberTest 2, ScaleSimulationTest, ViewModelFlowsTest, HomeScreenTest, LedgerWindowTest, SaleNoteFlowTest masing-masing 1), satu (MaterialStockScreenTest.customMaterialUnitIsClearlyOfferedAndSaved) lulus 3/3 saat diulang. Ubah belanja, ubah nota lunas, hapus nota, belanja, uang keluar dan pembayaran dicoba di aplikasi pada emulator-5560. [unknown] HP nyata; barang dagangan saat sinkron aktif atau dititipkan tetap tanpa modal.
+
 ### [2026-11-15 06:23] [Codex (GPT-6) — pembelian dagangan]
 - **Goal**: Mencatat pembelian dagangan sebagai pengeluaran dan penambahan stok yang saling terkait.
 - **Actions**: Menambah skema 15 dan migrasi, relasi pembelian dengan transaksi, pencatatan atomik dan alur formulir, klasifikasi biaya barang, riwayat stok, peningkatan cadangan dan sinkron; menahan ekspor Excel yang belum membawa relasi tanpa memblokir PDF.

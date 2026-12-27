@@ -39,7 +39,7 @@ class LedgerEntryScreenTest {
         compose.setContent {
             MankeuTheme {
                 EntryScreen(AppUiState(selectedProjectId = "p", sales = listOf(note("Terlambat", today.minusDays(1)), note("Besok", today.plusDays(1)))),
-                    onEdit = {}, onDelete = {}, onManageScope = {}, noteFilter = NoteFilter.OVERDUE)
+                    onEdit = {}, onManageScope = {}, noteFilter = NoteFilter.OVERDUE)
             }
         }
         compose.onNodeWithText("Terlambat").assertExists()
@@ -50,7 +50,7 @@ class LedgerEntryScreenTest {
         compose.setContent {
             MankeuTheme {
                 EntryScreen(AppUiState(selectedProjectId = "p", ledgerHasEarlier = true, sales = listOf(note("Besok", today.plusDays(1)))),
-                    onEdit = {}, onDelete = {}, onManageScope = {}, filter = CatatanFilter.EXPENSE)
+                    onEdit = {}, onManageScope = {}, filter = CatatanFilter.EXPENSE)
             }
         }
         compose.onNodeWithText(compose.activity.getString(com.mankeu.R.string.ledger_load_earlier)).assertExists()
@@ -60,7 +60,7 @@ class LedgerEntryScreenTest {
         var filter by mutableStateOf(CatatanFilter.ALL)
         compose.setContent { MankeuTheme {
             EntryScreen(AppUiState(selectedProjectId = "p", sales = listOf(note("Terlambat", today.minusDays(1)), note("Besok", today.plusDays(1)))),
-                onEdit = {}, onDelete = {}, onManageScope = {}, filter = filter, onFilter = { filter = it })
+                onEdit = {}, onManageScope = {}, filter = filter, onFilter = { filter = it })
         } }
         val label = compose.activity.getString(R.string.notes_filter_overdue)
         compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().let { nodes ->
@@ -77,7 +77,7 @@ class LedgerEntryScreenTest {
         val record = note("Pelanggan", today.plusDays(1)).copy(payments = listOf(payment))
         compose.setContent { MankeuTheme {
             EntryScreen(AppUiState(selectedProjectId = "p", sales = listOf(record), events = listOf(payment)),
-                onEdit = {}, onDelete = {}, onManageScope = {}, filter = CatatanFilter.INCOME)
+                onEdit = {}, onManageScope = {}, filter = CatatanFilter.INCOME)
         } }
         compose.onAllNodes(hasSetTextAction())[0].performTextInput("REF-ABSORBED")
         compose.onNodeWithText("Pelanggan").assertExists()

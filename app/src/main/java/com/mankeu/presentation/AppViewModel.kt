@@ -731,11 +731,12 @@ class AppViewModel(
         }
     }
 
-    fun deleteTransaction(eventId: String) = mutating {
+    fun deleteTransaction(eventId: String, onDone: () -> Unit = {}) = mutating {
         runCatching {
             repository.deleteEvent(eventId)
         }.onSuccess {
             message.value = UiText.of(R.string.msg_event_deleted)
+            onDone()
         }.onFailure {
             message.value = UiText.fromError(it, R.string.msg_event_save_failed)
         }
@@ -830,6 +831,18 @@ class AppViewModel(
         runCatching { repository.deleteSale(id) }
             .onSuccess { message.value = UiText.of(R.string.msg_sale_deleted); onDone() }
             .onFailure { message.value = UiText.fromError(it, R.string.msg_sale_failed) }
+    }
+
+    fun deleteSalePayment(eventId: String) = mutating {
+        runCatching { repository.deleteSalePayment(eventId) }
+            .onSuccess { message.value = UiText.of(R.string.msg_event_deleted) }
+            .onFailure { message.value = UiText.fromError(it, R.string.msg_sale_failed) }
+    }
+
+    fun updateTradePurchase(eventId: String, quantity: BigDecimal, amount: Long, date: LocalDate, onSuccess: () -> Unit = {}) = mutating {
+        runCatching { repository.updateTradePurchase(eventId, quantity, amount, date) }
+            .onSuccess { message.value = UiText.of(R.string.trade_purchase_saved); onSuccess() }
+            .onFailure { message.value = UiText.fromError(it, R.string.msg_plan_save_failed) }
     }
 
     fun recordTradePurchase(productId: String, quantity: BigDecimal, amount: Long, date: LocalDate, onSuccess: () -> Unit = {}) = mutating {

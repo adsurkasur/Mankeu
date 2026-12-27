@@ -112,11 +112,14 @@ import com.mankeu.presentation.screens.CustomerScreen
 import com.mankeu.presentation.screens.MoneyFormMode
 import com.mankeu.presentation.screens.MoneyFormScreen
 import com.mankeu.presentation.screens.moneyFormModeFor
+import com.mankeu.data.ProductRecord
 import com.mankeu.domain.MoneyEvent
+import com.mankeu.domain.ProductMovementType
 import com.mankeu.domain.CategoryRole
 import com.mankeu.data.PlanAssembly
 import com.mankeu.presentation.screens.DataFocus
 import com.mankeu.presentation.screens.ProductionSheet
+import com.mankeu.presentation.screens.TradePurchaseSheet
 import com.mankeu.presentation.components.form.PickerPage
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material.icons.filled.Backup
@@ -258,7 +261,12 @@ fun MankeuApp(
         overlay = Overlay.MONEY_FORM
     }
     val openMoney: (MoneyFormMode) -> Unit = { openMoneyForm(it, null, null) }
-    val editMoney: (MoneyEvent) -> Unit = { openMoneyForm(moneyFormModeFor(it, state.categories), it.id, null) }
+    // The purchase of traded goods being corrected: it carries stock, so it has its own sheet.
+    var tradeEditId by rememberSaveable { mutableStateOf<String?>(null) }
+    val tradedIn: (String) -> ProductRecord? = { id -> state.products.firstOrNull { p -> p.history.any { it.id == id && it.type == ProductMovementType.PURCHASE } } }
+    val editMoney: (MoneyEvent) -> Unit = {
+        if (tradedIn(it.id) != null) tradeEditId = it.id else openMoneyForm(moneyFormModeFor(it, state.categories), it.id, null)
+    }
     val buyMaterial: (String, java.math.BigDecimal) -> Unit = { id, quantity ->
         openMoneyForm(MoneyFormMode.PURCHASE, null, id to quantity.stripTrailingZeros().toPlainString())
     }
@@ -641,6 +649,7 @@ fun MankeuApp(
                                                 businessName = businessName,
                                                 onSend = sendText,
                                                 onOpenCustomer = openCustomer,
+                                                onDeletePayment = viewModel::deleteSalePayment,
                                             )
                                         }
                                     }
@@ -702,6 +711,7 @@ fun MankeuApp(
                                         onClose = { overlay = Overlay.NONE },
                                         onCreateCategory = viewModel::createCategory,
                                         snackbarHost = snackbarHost,
+                                        onDelete = existing?.let { event -> { viewModel.deleteTransaction(event.id) { overlay = Overlay.NONE } } },
                                     )
                                 }
 
@@ -929,6 +939,15 @@ fun MankeuApp(
                     ProductionSheet(record, state.stockItems, onDismiss = { produceId = null }) { batches, date ->
                         viewModel.recordProduction(record.product.id, batches, date)
                         produceId = null
+                    }
+                }
+
+                state.events.firstOrNull { it.id == tradeEditId }?.let { event ->
+                    tradedIn(event.id)?.let { record ->
+                        TradePurchaseSheet(
+                            record, onDismiss = { tradeEditId = null }, existing = event,
+                            onDelete = { viewModel.deleteTransaction(event.id) { tradeEditId = null } },
+                        ) { quantity, amount, date -> viewModel.updateTradePurchase(event.id, quantity, amount, date) { tradeEditId = null } }
                     }
                 }
 
@@ -1418,7 +1437,6 @@ private fun ScreenContent(
                 Destination.ENTRY -> EntryScreen(
                     state = state,
                     onEdit = onEditMoney,
-                    onDelete = viewModel::deleteTransaction,
                     onManageScope = onManageScope,
                     onNew = onQuickRecord,
                     onOpenSale = onOpenSale,

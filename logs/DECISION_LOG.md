@@ -1,5 +1,13 @@
 # Decision Log (Architecture Decision Records)
 
+### [DEC-058] Semua catatan bisa dikoreksi; modal dagangan dihitung ulang dari riwayat
+- **Tanggal**: 2026-12-27; **status**: diterapkan. Arah (semua catatan bisa diubah dan dihapus) dikonfirmasi pemilik; rincian aturan di bawah adalah usulan implementasi.
+- **Konteks**: DEC-056/057 menyisakan tanggal mundur, edit dan hapus. Untuk melindungi modal yang sudah tersimpan di nota, aplikasi menolak koreksi di sembilan tempat, sehingga salah ketik kemarin tidak bisa diperbaiki setelah ada penjualan hari ini (audit 2026-12-24, L1-L4 dan L8).
+- **Keputusan**: Modal baris nota barang dagangan adalah hasil hitung dari riwayat belanja, penjualan dan hitung stok, bukan angka beku. Setiap perubahan riwayat menghitung ulang nota produk itu sejak tanggal yang berubah, lalu semua penolakan dicabut. Urutan dalam satu hari: belanja, lalu penjualan; hitung stok berlaku sejak saat dicatat. Penjualan melebihi stok tercatat memakai rata-rata terakhir yang diketahui, dan stok boleh minus sampai belanjanya dicatat. Belanja dagangan diubah di lembarnya sendiri. Nota lunas tanpa pelanggan membawa satu pembayarannya mengikuti total dan tanggal baru; pembayaran nota yang punya pelanggan tetap pada jumlah dan tanggalnya. Menghapus pembayaran memerlukan pelanggan pada nota (F2-3).
+- **Tetap berlaku**: Modal produk buatan sendiri tetap snapshot saat nota disimpan. Nota impor mempertahankan modal dari berkas selama belum ada belanja untuk menghitungnya. Saat sinkron aktif atau produk pernah dititipkan, modal dagangan tetap tidak diketahui (kebijakan lama, belum diubah).
+- **Alasan dan alternatif**: Memperluas pengecualian pada penolakan menambah aturan tanpa menghilangkan jalan buntu. Akibatnya untung bulan lalu dapat berubah bila catatan bulan itu dikoreksi; ini disengaja karena laporan adalah turunan catatan. Mengganti bagian DEC-056 yang menolak penjualan melebihi stok dan bagian DEC-057 yang menolak edit.
+- **Komponen**: TradeInventoryCost, SalesMath, FinanceDao/Repository, form uang, lembar belanja dagangan, detail nota, bantuan dan tes. Skema tidak berubah.
+
 ### [DEC-057] Catatan pembelian dagangan dalam skema 15
 - **Tanggal**: 2026-11-15; **status**: implementasi awal, penilaian rata-rata nota belum terintegrasi.
 - **Konteks**: Pembelian barang dagangan harus menambah stok dan mencatat uang tanpa mengira transaksi belanja lama sebagai pembelian produk. DEC-034 mempertahankan skema 14 selama perubahan awal; data baru membutuhkan migrasi yang dapat membedakan relasi secara eksplisit.

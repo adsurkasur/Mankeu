@@ -72,7 +72,6 @@ import java.time.LocalDate
 fun EntryScreen(
     state: AppUiState,
     onEdit: (MoneyEvent) -> Unit,
-    onDelete: (String) -> Unit,
     onManageScope: () -> Unit,
     onNew: (MoneyFormMode) -> Unit = {},
     onOpenSale: (String) -> Unit = {},

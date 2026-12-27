@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -69,13 +70,25 @@ class MoneyFormsTest {
     private val saved = mutableListOf<MoneyEntry>()
     private var closed = 0
 
-    private fun open(mode: MoneyFormMode, existing: MoneyEvent? = null) {
+    private fun open(mode: MoneyFormMode, existing: MoneyEvent? = null, onDelete: (() -> Unit)? = null) {
         compose.setContent {
             MankeuTheme {
-                MoneyFormScreen(mode = mode, state = state, existing = existing, prefill = null, onSave = { saved += it }, onClose = { closed++ }, onCreateCategory = { _, _ -> })
+                MoneyFormScreen(mode = mode, state = state, existing = existing, prefill = null, onSave = { saved += it }, onClose = { closed++ }, onCreateCategory = { _, _ -> }, onDelete = onDelete)
             }
         }
         compose.waitForIdle()
+    }
+
+    /** DEC-058: a wrong record is deleted from its own page, after a confirmation. */
+    @Test
+    fun aRecordIsDeletedOnlyAfterConfirming() {
+        var deleted = 0
+        open(MoneyFormMode.PURCHASE, existing = lastMinyak, onDelete = { deleted++ })
+        compose.onNodeWithText(t(R.string.money_delete_action)).performScrollTo().performClick()
+        assertEquals(0, deleted)
+        compose.onNode(hasText(t(R.string.action_delete_event)) and hasClickAction()).performClick()
+        compose.waitForIdle()
+        assertEquals(1, deleted)
     }
 
     private fun boxes() = compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size

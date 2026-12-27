@@ -123,10 +123,9 @@
     <string name="entry_new_category_hint">Nama Kategori (mis. Bumbu, Kemasan, Gas)</string>
 
     <string name="action_delete_event">Hapus</string>
-    <string name="action_edit_event">Ubah catatan</string>
     <string name="msg_event_updated">Catatan diperbarui.</string>
     <string name="dialog_delete_event_title">Hapus Catatan Transaksi?</string>
-    <string name="dialog_delete_event_body">Catatan ini akan dihapus permanen dan tidak bisa dikembalikan. Untuk memperbaiki jumlah, tanggal, atau kategori, pilih Ubah.</string>
+    <string name="dialog_delete_event_body">Catatan ini akan dihapus permanen dan tidak bisa dikembalikan. Kalau isinya saja yang salah, pilih Batal lalu perbaiki.</string>
     <string name="msg_event_deleted">Catatan transaksi berhasil dihapus.</string>
 
     <!-- Laporan / Reports -->
@@ -633,6 +632,8 @@
     <string name="actual_fixed_cost">Biaya tetap dan penyusutan</string>
     <string name="action_edit">Ubah</string>
     <string name="action_add">Tambah</string>
+    <string name="money_delete_action">Hapus catatan</string>
+    <string name="sale_payment_delete">Hapus pembayaran</string>
     <string name="action_delete">Hapus</string>
     <string name="cost_nature_label">Sifat biaya</string>
     <string name="cost_nature_fixed">Tetap</string>
@@ -926,8 +927,8 @@
     <string name="help_record_capital_body">Setoran uang pribadi, uang usaha yang dipakai untuk keperluan pribadi, dan pembelian alat bukan pendapatan atau biaya. Ketiganya mengubah uang di tangan, tetapi tidak mengubah untung.</string>
     <string name="help_record_capital_steps">Uang pribadi yang dimasukkan ke usaha: Pemasukan, kategori Setoran Modal Pemilik.\nUang usaha yang dipakai untuk keperluan pribadi: catat sebagai uang keluar dan pilih kategori ambil pribadi.\nMembeli alat yang dipakai bertahun-tahun: catat sebagai uang keluar dan isi lama pemakaiannya dalam bulan.</string>
     <string name="help_record_fix_title">Memperbaiki catatan yang salah</string>
-    <string name="help_record_fix_body">Setiap kartu catatan punya dua tombol: Ubah (ikon pensil) dan Hapus (ikon tempat sampah). Ubah membuka formulir yang sudah terisi; setelah disimpan, catatan lama diganti dengan yang benar. Hapus membuang catatan itu untuk selamanya.</string>
-    <string name="help_record_fix_steps">Buka Catatan dan cari catatan yang salah.\nKetuk Ubah pada kartunya. Formulir terbuka dengan isi catatan itu.\nPerbaiki jumlah, tanggal, kategori, atau keterangannya, lalu ketuk Simpan.\nCatatan yang sama sekali tidak perlu: ketuk Hapus, lalu konfirmasi.</string>
+    <string name="help_record_fix_body">Semua catatan bisa diubah atau dihapus kapan saja, termasuk yang tanggalnya sudah lewat. Stok, modal, dan untung dihitung ulang sendiri. Catatan yang dihapus tidak bisa dikembalikan.</string>
+    <string name="help_record_fix_steps">Buka Catatan, lalu ketuk catatan yang salah.\nUang masuk, uang keluar, dan belanja: perbaiki isinya lalu ketuk Simpan, atau ketuk Hapus.\nNota: ketuk Ubah untuk memperbaiki, atau Hapus nota di bagian bawah. Pembayaran yang salah dihapus lewat ikon tempat sampah di sampingnya.\nProduksi dan hitung stok: buka Produk, ketuk Riwayat stok, lalu hapus barisnya dan catat ulang.</string>
     <string name="help_plan_create_title">Membuat Rencana Usaha</string>
     <string name="help_plan_create_body">Rencana Usaha ada di Catatan saat Rencana dipilih. Dari isian ini aplikasi menghitung titik impas, laba per bulan, dan modal yang dibutuhkan.</string>
     <string name="help_plan_create_steps">Pilih Rencana di bagian atas, lalu buka Catatan.\nAtur periode rencana, misalnya 12 bulan.\nTambahkan produk dengan harga, target per bulan, dan resep biayanya.\nTambahkan biaya tetap bulanan, biaya lain, alat, dan setoran modal.\nLihat kartu Kelayakan di atas untuk hasilnya.</string>

@@ -1,6 +1,5 @@
 package com.mankeu.presentation.components
 
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.TextButton
 import com.mankeu.presentation.guide.HelpArticle
 import com.mankeu.presentation.guide.LocalOpenHelp
@@ -25,18 +24,11 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.sp
-import com.mankeu.presentation.BusinessWords
-import com.mankeu.presentation.FeedbackEvent
-import com.mankeu.presentation.LocalFeedback
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
@@ -136,110 +128,24 @@ fun SectionTitle(title: String, subtitle: String, modifier: Modifier = Modifier)
     }
 }
 
+/** Asks before a money record is deleted for good; shared by the money form, a purchase and a note's payment. */
 @Composable
-fun EventCard(
-    event: MoneyEvent,
-    /** Opens the entry form on this record (DEC-019). Null where records are only shown. */
-    onEdit: ((MoneyEvent) -> Unit)? = null,
-    onDelete: ((String) -> Unit)? = null,
-) {
-    val semantic = LocalMankeuSemanticColors.current
-    val feedback = LocalFeedback.current
-    var confirmDelete by remember { mutableStateOf(false) }
-    val incoming = BusinessWords.isIncoming(event.type)
-    val (accent, container) =
-        if (incoming) semantic.success to semantic.successContainer else semantic.danger to semantic.dangerContainer
-    val sign = if (incoming) "+" else "−"
-
-    OutlinedCard(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+fun DeleteEventSheet(event: MoneyEvent, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    MankeuSheet(
+        title = stringResource(R.string.dialog_delete_event_title),
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.action_delete_event),
+        destructive = true,
+        onConfirm = onDelete,
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(shape = CircleShape, color = container) {
-                Icon(
-                    if (incoming) Icons.Default.ArrowDownward else Icons.Default.ArrowUpward,
-                    contentDescription = null,
-                    modifier = Modifier.padding(10.dp).size(20.dp),
-                    tint = accent,
-                )
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(event.description, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "${event.category} • ${event.date.toDisplayDate()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    sign + event.amountRupiah.toRupiah(),
-                    modifier = Modifier.padding(end = 10.dp),
-                    fontWeight = FontWeight.Black,
-                    color = accent,
-                    maxLines = 1,
-                    softWrap = false,
-                )
-                // Default 48dp IconButtons: these were shrunk to 36dp, under the minimum touch target,
-                // on the one control that deletes money records.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    // Ubah corrects the record in place (DEC-019).
-                    if (onEdit != null) {
-                        MankeuTooltip(stringResource(R.string.action_edit_event)) {
-                            IconButton(onClick = { feedback(FeedbackEvent.TAP); onEdit(event) }) {
-                                Icon(
-                                    Icons.Default.Edit,
-                                    contentDescription = stringResource(R.string.action_edit_event),
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                    if (onDelete != null) {
-                        MankeuTooltip(stringResource(R.string.action_delete_event)) {
-                            IconButton(onClick = { feedback(FeedbackEvent.WARN); confirmDelete = true }) {
-                                Icon(
-                                    Icons.Default.DeleteOutline,
-                                    contentDescription = stringResource(R.string.action_delete_event),
-                                    modifier = Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.error,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    if (confirmDelete && onDelete != null) {
-        MankeuSheet(
-            title = stringResource(R.string.dialog_delete_event_title),
-            onDismiss = { confirmDelete = false },
-            confirmLabel = stringResource(R.string.action_delete_event),
-            destructive = true,
-            onConfirm = {
-                onDelete(event.id)
-                confirmDelete = false
-            },
-        ) {
-            Text(stringResource(R.string.dialog_delete_event_body))
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "${event.description} • ${event.amountRupiah.toRupiah()}",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error,
-            )
-        }
+        Text(stringResource(R.string.dialog_delete_event_body))
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "${event.description} • ${event.amountRupiah.toRupiah()}",
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 

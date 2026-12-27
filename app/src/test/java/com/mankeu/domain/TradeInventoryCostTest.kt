@@ -52,7 +52,37 @@ class TradeInventoryCostTest {
         assertEquals(0L, sale.costRupiah)
     }
 
-    @Test(expected = IllegalArgumentException::class) fun cannotSellMoreThanStock() {
-        TradeInventoryCost.empty().purchase(q("1"), 10_000).sell(q("2"))
+    /** DEC-058: one bottle more than was recorded must not lose the cost of the whole line. */
+    @Test fun sellingPastTheRecordedStockKeepsTheKnownPrice() {
+        val sale = TradeInventoryCost.empty().purchase(q("10"), 50_000).sell(q("11"))
+        assertEquals(55_000L, sale.costRupiah)
+        val restocked = sale.remaining.purchase(q("24"), 240_000)
+        assertEquals(0, q("23").compareTo(restocked.quantity))
+        assertEquals(10_000L, restocked.unitCostRupiah())
+    }
+
+    private fun buy(id: String, day: Long, at: Long, quantity: String, total: Long) = TradeStep(id, TradeStepKind.BUY, day, at, q(quantity), total)
+    private fun sell(id: String, day: Long, at: Long, quantity: String) = TradeStep(id, TradeStepKind.SELL, day, at, q(quantity))
+    private fun count(id: String, day: Long, at: Long, quantity: String) = TradeStep(id, TradeStepKind.COUNT, day, at, q(quantity))
+
+    @Test fun costsDoNotDependOnTheOrderRecordsWereTypedIn() {
+        val inOrder = listOf(buy("b1", 1, 10, "10", 50_000), sell("s1", 2, 20, "2"), sell("s2", 3, 30, "1"))
+        val lateEntry = listOf(sell("s2", 3, 10, "1"), sell("s1", 2, 20, "2"), buy("b1", 1, 30, "10", 50_000))
+        assertEquals(mapOf("s1" to 10_000L, "s2" to 5_000L), tradeSaleCosts(inOrder))
+        assertEquals(tradeSaleCosts(inOrder), tradeSaleCosts(lateEntry))
+    }
+
+    @Test fun aPurchaseRecordedAfterTheSameDaysSaleStillPricesIt() {
+        assertEquals(mapOf("s" to 5_000L), tradeSaleCosts(listOf(sell("s", 1, 10, "1"), buy("b", 1, 20, "10", 50_000))))
+    }
+
+    @Test fun aSaleBeforeAnyPurchaseHasNoCost() {
+        assertEquals(mapOf("s1" to null, "s2" to 5_000L), tradeSaleCosts(listOf(sell("s1", 1, 10, "1"), buy("b", 2, 20, "10", 50_000), sell("s2", 2, 30, "1"))))
+    }
+
+    /** The count says what was there at that moment, so a purchase typed after it adds to it. */
+    @Test fun aCountHoldsFromTheMomentItWasMade() {
+        val steps = listOf(buy("b1", 1, 10, "10", 50_000), count("c", 1, 20, "4"), buy("b2", 1, 30, "4", 40_000), sell("s", 1, 40, "8"))
+        assertEquals(mapOf("s" to 60_000L), tradeSaleCosts(steps))
     }
 }

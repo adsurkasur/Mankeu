@@ -47,6 +47,8 @@ import com.mankeu.presentation.BusinessWords
 import com.mankeu.presentation.MankeuType
 import com.mankeu.presentation.Space
 import com.mankeu.presentation.components.DateField
+import com.mankeu.presentation.LocalMankeuSemanticColors
+import com.mankeu.presentation.components.DeleteEventSheet
 import com.mankeu.presentation.components.MankeuSheet
 import com.mankeu.presentation.components.form.FullPageForm
 import com.mankeu.presentation.components.form.ListRowField
@@ -119,7 +121,10 @@ fun MoneyFormScreen(
     onCreateCategory: (String, CategoryRole) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHost: SnackbarHostState? = null,
+    /** Shown as Hapus at the end of the page while correcting a record. */
+    onDelete: (() -> Unit)? = null,
 ) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Old expenses without a category ID require an explicit choice; a current name is not historical evidence.
     val requiresCategoryConfirmation = existing != null && existing.categoryId == null &&
         existing.type == FinancialEventType.CASH_EXPENSE && existing.settlesEventId == null
@@ -342,6 +347,12 @@ fun MoneyFormScreen(
                 )
                 DateField(value = date, label = stringResource(R.string.entry_date), onValueChange = { date = it })
             }
+            if (existing != null && onDelete != null) {
+                TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.money_delete_action), color = LocalMankeuSemanticColors.current.danger) }
+            }
+        }
+        if (confirmDelete && existing != null && onDelete != null) {
+            DeleteEventSheet(existing, onDismiss = { confirmDelete = false }) { confirmDelete = false; onDelete() }
         }
         // The keyboard comes up on the number, the one thing that always has to be typed.
         LaunchedEffect(Unit) { if (existing == null) runCatching { amountFocus.requestFocus() } }

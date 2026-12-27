@@ -3,11 +3,14 @@ package com.mankeu.presentation
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mankeu.R
+import com.mankeu.domain.FinancialEventType
+import com.mankeu.domain.MoneyEvent
 import com.mankeu.data.ContactEntity
 import com.mankeu.data.ProductEntity
 import com.mankeu.data.ProductRecord
@@ -46,13 +49,27 @@ class SaleNoteSendTest {
         )
     }
 
-    private fun show(record: SaleRecord, onSend: (String, String?) -> Unit) {
+    private fun show(record: SaleRecord, onDeletePayment: (String) -> Unit = {}, onSend: (String, String?) -> Unit) {
         compose.setContent {
             MankeuTheme {
-                SaleNoteDetailScreen(record = record, products = listOf(keripik), onPay = { _, _, _, _ -> }, onEdit = {}, onDelete = {}, businessName = "Keripik Bu Sri", onSend = onSend)
+                SaleNoteDetailScreen(record = record, products = listOf(keripik), onPay = { _, _, _, _ -> }, onEdit = {}, onDelete = {}, businessName = "Keripik Bu Sri", onSend = onSend, onDeletePayment = onDeletePayment)
             }
         }
         compose.waitForIdle()
+    }
+
+    private val payment = MoneyEvent("pay", "b", "p", FinancialEventType.CASH_INCOME, 100_000, LocalDate.now(), "Bayar nota", "Penjualan", saleId = "s")
+
+    /** DEC-058: a wrong payment is deleted on its note, after a confirmation. */
+    @Test
+    fun aWrongPaymentIsDeletedOnlyAfterConfirming() {
+        val deleted = mutableListOf<String>()
+        show(note(phone = null).copy(payments = listOf(payment)), onDeletePayment = { deleted += it }) { _, _ -> }
+        compose.onNodeWithContentDescription(t(R.string.sale_payment_delete)).performClick()
+        assertTrue(deleted.isEmpty())
+        compose.onNodeWithText(t(R.string.action_delete_event)).performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("pay"), deleted)
     }
 
     @Test

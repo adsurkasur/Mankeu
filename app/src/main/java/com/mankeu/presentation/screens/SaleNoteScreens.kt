@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -87,6 +88,7 @@ import com.mankeu.presentation.UiText
 import com.mankeu.presentation.resolve
 import com.mankeu.presentation.components.DateField
 import com.mankeu.presentation.components.MankeuDatePicker
+import com.mankeu.presentation.components.DeleteEventSheet
 import com.mankeu.presentation.components.MankeuSheet
 import com.mankeu.presentation.components.ReportRow
 import com.mankeu.presentation.components.form.FullPageForm
@@ -246,7 +248,8 @@ fun SaleNoteEditorScreen(
     var partTouched by rememberSaveable { mutableStateOf(false) }
     var discountTouched by rememberSaveable { mutableStateOf(false) }
     // F2-3: a customer is needed while the note is not fully paid; shown before Simpan, not only after.
-    val needsCustomer = contactId == null && (existing?.paid ?: paidNow) < total
+    val paymentFollows = existing != null && SalesMath.paymentFollowsTotal(contactId != null, existing.payments.size, existing.paid, existing.total)
+    val needsCustomer = contactId == null && !paymentFollows && (existing?.paid ?: paidNow) < total
     val parsedDate = runCatching { LocalDate.parse(date) }.getOrNull()
     val showDue = if (existing == null) paidChoice != PaidChoice.FULL else existing.outstanding > 0 || due.isNotBlank()
     val customer = contacts.firstOrNull { it.id == contactId } ?: existing?.contact?.takeIf { it.id == contactId }
@@ -396,7 +399,7 @@ fun SaleNoteEditorScreen(
                     )
                 }
             } else {
-                Text(stringResource(R.string.sale_already_paid, existing.paid.toRupiah()), style = MankeuType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.sale_already_paid, (if (paymentFollows) total else existing.paid).toRupiah()), style = MankeuType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (showDue && parsedDate != null) {
                 FormLabel(stringResource(R.string.sale_due))
@@ -761,7 +764,9 @@ fun SaleNoteDetailScreen(
     businessName: String = "",
     onSend: (text: String, whatsAppLink: String?) -> Unit = { _, _ -> },
     onOpenCustomer: ((String) -> Unit)? = null,
+    onDeletePayment: (String) -> Unit = {},
 ) {
+    var paymentToDelete by rememberSaveable { mutableStateOf<String?>(null) }
     var paying by rememberSaveable { mutableStateOf(false) }
     var sending by rememberSaveable { mutableStateOf(false) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -819,7 +824,15 @@ fun SaleNoteDetailScreen(
                 item(key = "sale_detail_no_payments") { Text(stringResource(R.string.sale_no_payments), color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             items(record.payments.sortedBy { it.date }, key = { it.id }) { payment ->
-                ReportRow(payment.date.toDisplayDate(), payment.amountRupiah.toRupiah())
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { ReportRow(payment.date.toDisplayDate(), payment.amountRupiah.toRupiah()) }
+                    // Without a customer nobody would owe the note, so its payment only follows Ubah (DEC-058).
+                    if (record.sale.contactId != null) {
+                        IconButton(onClick = { paymentToDelete = payment.id }) {
+                            Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.sale_payment_delete), tint = LocalMankeuSemanticColors.current.danger)
+                        }
+                    }
+                }
             }
             item(key = "sale_detail_delete") {
                 TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.sale_delete_action), color = LocalMankeuSemanticColors.current.danger) }
@@ -855,6 +868,9 @@ fun SaleNoteDetailScreen(
             onDismiss = { paying = false },
             onPay = onPay,
         )
+    }
+    record.payments.firstOrNull { it.id == paymentToDelete }?.let { payment ->
+        DeleteEventSheet(payment, onDismiss = { paymentToDelete = null }) { paymentToDelete = null; onDeletePayment(payment.id) }
     }
     if (confirmDelete) {
         MankeuSheet(

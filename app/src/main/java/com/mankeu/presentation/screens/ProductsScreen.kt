@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.mankeu.R
 import com.mankeu.data.ProductRecord
+import com.mankeu.domain.MoneyEvent
 import com.mankeu.domain.ProductCost
 import com.mankeu.domain.ProductCosting
 import com.mankeu.domain.ProductSpec
@@ -50,6 +51,7 @@ import com.mankeu.domain.TransactionCalculation
 import com.mankeu.presentation.LocalMankeuSemanticColors
 import com.mankeu.presentation.components.DateField
 import com.mankeu.presentation.components.EmptyCard
+import com.mankeu.presentation.components.DeleteEventSheet
 import com.mankeu.presentation.components.MankeuSheet
 import com.mankeu.presentation.components.form.MoneyInput
 import com.mankeu.presentation.components.form.QuantityStepper
@@ -209,10 +211,19 @@ private fun ProductCard(record: ProductRecord, cost: ProductCost, onOpen: () -> 
 }
 
 @Composable
-internal fun TradePurchaseSheet(record: ProductRecord, onDismiss: () -> Unit, onSave: (BigDecimal, Long, LocalDate) -> Unit) {
-    var quantity by rememberSaveable(record.product.id) { mutableStateOf("1") }
-    var amount by rememberSaveable(record.product.id) { mutableStateOf<Long?>(null) }
-    var date by rememberSaveable(record.product.id) { mutableStateOf(LocalDate.now().toString()) }
+internal fun TradePurchaseSheet(
+    record: ProductRecord,
+    onDismiss: () -> Unit,
+    /** The recorded purchase being corrected; null records a new one. */
+    existing: MoneyEvent? = null,
+    onDelete: (() -> Unit)? = null,
+    onSave: (BigDecimal, Long, LocalDate) -> Unit,
+) {
+    // Starts empty: a prefilled 1 turned a typed 24 into 124.
+    var quantity by rememberSaveable(record.product.id) { mutableStateOf(existing?.quantityText?.replace('.', ',').orEmpty()) }
+    var amount by rememberSaveable(record.product.id) { mutableStateOf(existing?.amountRupiah) }
+    var date by rememberSaveable(record.product.id) { mutableStateOf((existing?.date ?: LocalDate.now()).toString()) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var quantityTouched by rememberSaveable(record.product.id) { mutableStateOf(false) }
     var amountTouched by rememberSaveable(record.product.id) { mutableStateOf(false) }
     var quantityFocused by remember { mutableStateOf(false) }
@@ -234,6 +245,9 @@ internal fun TradePurchaseSheet(record: ProductRecord, onDismiss: () -> Unit, on
             else if (amount == null || amount!! <= 0) { amountTouched = true; amountFocus.requestFocus() }
         },
         onConfirm = { onSave(requireNotNull(parsed), requireNotNull(amount), requireNotNull(parsedDate)) },
+        startAction = if (existing == null || onDelete == null) null else ({
+            TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.action_delete), color = LocalMankeuSemanticColors.current.danger) }
+        }),
     ) {
         QuantityStepper(value = quantity, onValueChange = { quantity = it }, label = stringResource(R.string.trade_quantity, record.product.unit), isError = quantityTouched && parsed == null,
             fieldModifier = Modifier.focusRequester(quantityFocus).onFocusChanged { if (quantityFocused && !it.isFocused) quantityTouched = true; quantityFocused = it.isFocused })
@@ -242,6 +256,9 @@ internal fun TradePurchaseSheet(record: ProductRecord, onDismiss: () -> Unit, on
             fieldModifier = Modifier.focusRequester(amountFocus).onFocusChanged { if (amountFocused && !it.isFocused) amountTouched = true; amountFocused = it.isFocused },
             supportingText = if (amountTouched && (amount == null || amount!! <= 0)) ({ Text(stringResource(R.string.trade_need_amount)) }) else null)
         DateField(value = date, label = stringResource(R.string.entry_date), onValueChange = { date = it })
+    }
+    if (confirmDelete && existing != null && onDelete != null) {
+        DeleteEventSheet(existing, onDismiss = { confirmDelete = false }) { confirmDelete = false; onDelete() }
     }
 }
 

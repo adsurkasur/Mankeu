@@ -121,10 +121,9 @@
     <string name="entry_new_category_hint">Category Name (e.g. Seasonings, Packaging, Gas)</string>
 
     <string name="action_delete_event">Delete</string>
-    <string name="action_edit_event">Edit record</string>
     <string name="msg_event_updated">Record updated.</string>
     <string name="dialog_delete_event_title">Delete Transaction Record?</string>
-    <string name="dialog_delete_event_body">This record will be deleted permanently and cannot be recovered. To fix an amount, date or category, use Edit.</string>
+    <string name="dialog_delete_event_body">This record will be deleted permanently and cannot be recovered. If only its contents are wrong, choose Cancel and correct it.</string>
     <string name="msg_event_deleted">Transaction record successfully deleted.</string>
 
     <!-- Laporan / Reports -->
@@ -631,6 +630,8 @@
     <string name="actual_fixed_cost">Fixed cost and depreciation</string>
     <string name="action_edit">Edit</string>
     <string name="action_add">Add</string>
+    <string name="money_delete_action">Delete record</string>
+    <string name="sale_payment_delete">Delete payment</string>
     <string name="action_delete">Delete</string>
     <string name="cost_nature_label">Cost type</string>
     <string name="cost_nature_fixed">Fixed</string>
@@ -924,8 +925,8 @@
     <string name="help_record_capital_body">Personal money added to the business, business money used for personal needs, and equipment purchases are not income or costs. They change cash on hand but not profit.</string>
     <string name="help_record_capital_steps">Personal money added to the business: record money in and choose the capital category.\nBusiness money used for personal needs: record money out and choose the personal use category.\nEquipment used for years: record money out and enter how many months it will be used.</string>
     <string name="help_record_fix_title">Fixing a wrong record</string>
-    <string name="help_record_fix_body">Every record card has two buttons: Edit (pencil icon) and Delete (bin icon). Edit opens the form already filled in; once saved, the old record is replaced by the correct one. Delete removes the record for good.</string>
-    <string name="help_record_fix_steps">Open Records and find the wrong record.\nTap Edit on its card. The form opens with that record filled in.\nFix the amount, date, category or description, then tap Save.\nA record that should not exist at all: tap Delete, then confirm.</string>
+    <string name="help_record_fix_body">Every record can be edited or deleted at any time, including ones from past days. Stock, cost and profit are worked out again by themselves. A deleted record cannot be recovered.</string>
+    <string name="help_record_fix_steps">Open Records, then tap the wrong record.\nMoney in, money out and purchases: fix it and tap Save, or tap Delete.\nNotes: tap Edit to fix it, or Delete note at the bottom. A wrong payment is deleted with the bin icon next to it.\nProduction and stock counts: open Products, tap Stock history, then delete the line and record it again.</string>
     <string name="help_plan_create_title">Building a business plan</string>
     <string name="help_plan_create_body">The business plan lives in Records when Plan is selected. From it the app calculates the minimum sales needed to avoid a loss, profit per month and the capital you need.</string>
     <string name="help_plan_create_steps">Choose Plan at the top, then open Records.\nSet the plan period, for example 12 months.\nAdd products with price, monthly target and cost recipe.\nAdd monthly fixed costs, other costs, assets and capital.\nCheck the Feasibility card at the top for the result.</string>

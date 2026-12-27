@@ -41,8 +41,11 @@ import com.mankeu.domain.StockItemEntity
 import com.mankeu.domain.StockMovement
 import com.mankeu.domain.StockMovementEntity
 import com.mankeu.domain.StockMovementType
+import com.mankeu.domain.TradeStep
+import com.mankeu.domain.TradeStepKind
 import com.mankeu.domain.TransactionCalculation
 import com.mankeu.domain.toDomain
+import com.mankeu.domain.tradeSaleCosts
 import com.mankeu.exporter.FinanceExportBook
 import com.mankeu.exporter.FinanceExportBundle
 import com.mankeu.exporter.FinancePdfExporter
@@ -561,8 +564,7 @@ class FinanceRepository(
     /** Hitung stok: the counted base units become the stock from [date] on; zero ("habis") is allowed. */
     suspend fun countProductStock(productId: String, counted: BigDecimal, date: LocalDate, notes: String) = database.withTransaction {
         require(counted.signum() >= 0) { "Jumlah stok tidak boleh negatif." }
-        val product = requireNotNull(dao.getProduct(productId)) { "Produk tidak ditemukan." }
-        if (product.kind == "TRADED") require(dao.countKnownTradeSalesFrom(productId, date.toEpochDay() + 1) == 0) { "Tanggal hitung stok lebih awal dari penjualan yang modalnya sudah dicatat." }
+        requireNotNull(dao.getProduct(productId)) { "Produk tidak ditemukan." }
         dao.insertProductMovement(
             ProductMovementEntity(
                 id = UUID.randomUUID().toString(),
@@ -574,6 +576,7 @@ class FinanceRepository(
                 createdAtEpochMillis = System.currentTimeMillis(),
             ),
         )
+        recostTrade(productId, date.toEpochDay())
     }
 
     /**
@@ -582,11 +585,10 @@ class FinanceRepository(
      * consignment sends and returns in the consignment (they also move what is at the store).
      */
     suspend fun deleteProductMovement(id: String) = database.withTransaction {
-        dao.getProductMovement(id)?.let { movement ->
-            if (dao.getProduct(movement.productId)?.kind == "TRADED") require(dao.countKnownTradeSalesFrom(movement.productId, movement.dateEpochDay) == 0) { "Catatan ini dipakai untuk modal penjualan berikutnya." }
-        }
+        val movement = dao.getProductMovement(id)
         require(dao.deleteProductionOrCount(id) == 1) { "Catatan produksi atau hitung stok tidak ditemukan." }
         stockDao.deleteOrphanConsumption()
+        movement?.let { recostTrade(it.productId, it.dateEpochDay) }
     }
 
     suspend fun archiveProduct(id: String) = database.withTransaction { dao.archiveProduct(id, System.currentTimeMillis()) }
@@ -868,15 +870,10 @@ class FinanceRepository(
         dao.archiveBudgetItem(id, System.currentTimeMillis())
     }
 
-    /**
-     * Records a transaction. Until Task 5 removes the product picker from the income form, a Realisasi
-     * sale naming a product becomes a paid one-line note with this event as its payment (DEC-029 M4),
-     * so no product sale bypasses notes.
-     */
+    /** A purchase of traded goods: money out, stock in, and the cost of the sales after it (DEC-057, DEC-058). */
     suspend fun recordTradePurchase(productId: String, quantity: BigDecimal, amountRupiah: Long, date: LocalDate): String = database.withTransaction {
         require(quantity.signum() > 0 && amountRupiah > 0) { "Jumlah dan total belanja harus lebih dari nol." }
         val product = requireNotNull(dao.getProduct(productId)) { "Barang tidak ditemukan." }
-        require(dao.countKnownTradeSalesFrom(productId, date.toEpochDay() + 1) == 0) { "Tanggal belanja lebih awal dari penjualan yang modalnya sudah dicatat." }
         require(product.kind == "TRADED" && !product.archived) { "Pilih barang dagangan aktif." }
         val project = requireNotNull(dao.getProject(product.projectId))
         val category = dao.getCategories(project.businessId).firstOrNull { it.active && it.includedInHpp && CategoryRole.parse(it.role) == CategoryRole.EXPENSE }
@@ -887,14 +884,34 @@ class FinanceRepository(
             unit = product.unit, productId = product.id)
         insertEventWithJournal(event)
         dao.insertTradePurchase(TradePurchaseEntity(event.id, product.id, quantity.stripTrailingZeros().toPlainString()))
+        recostTrade(product.id, date.toEpochDay())
         event.id
     }
 
+    /** Corrects a purchase of traded goods in place; stock and the cost of later sales follow (DEC-058). */
+    suspend fun updateTradePurchase(eventId: String, quantity: BigDecimal, amountRupiah: Long, date: LocalDate) = database.withTransaction {
+        require(quantity.signum() > 0 && amountRupiah > 0) { "Jumlah dan total belanja harus lebih dari nol." }
+        val old = requireNotNull(dao.getEvent(eventId)) { "Transaksi tidak ditemukan." }
+        val purchase = requireNotNull(dao.getTradePurchase(eventId)) { "Belanja barang dagangan tidak ditemukan." }
+        val quantityText = quantity.stripTrailingZeros().toPlainString()
+        replaceEvent(old, old.toDomain().copy(amountRupiah = amountRupiah, date = date, quantityText = quantityText))
+        dao.insertTradePurchase(purchase.copy(quantityText = quantityText)) // the old row went with its event
+        recostTrade(purchase.productId, minOf(old.dateEpochDay, date.toEpochDay()))
+    }
+
+    /** Swaps a stored event for its corrected self: same id and time recorded, journal rebuilt. */
+    private suspend fun replaceEvent(old: FinancialEventEntity, event: MoneyEvent) {
+        dao.deleteEvent(old.id)
+        insertEventAndJournal(event, LedgerPolicy.journalFor(event), old.createdAtEpochMillis)
+    }
+
+    /**
+     * Records a transaction. Until Task 5 removes the product picker from the income form, a Realisasi
+     * sale naming a product becomes a paid one-line note with this event as its payment (DEC-029 M4),
+     * so no product sale bypasses notes.
+     */
     suspend fun recordEvent(draft: EventDraft): String = database.withTransaction {
         requireValid(draft)
-        if (draft.type == FinancialEventType.CASH_INCOME && draft.productId != null && dao.getProduct(draft.productId)?.kind == "TRADED") {
-            require(dao.countKnownTradeSalesFrom(draft.productId, draft.date.toEpochDay() + 1) == 0) { "Tanggal penjualan lebih awal dari penjualan yang modalnya sudah dicatat." }
-        }
         val event = draft.toEvent().withPurchasePrice()
         insertEventWithAutoNote(event)
         event.id
@@ -906,7 +923,7 @@ class FinanceRepository(
      * event, and it cascades, so this is one atomic swap.
      */
     suspend fun updateEvent(eventId: String, draft: EventDraft) = database.withTransaction {
-        require(dao.getTradePurchase(eventId) == null) { "Belanja barang dagangan belum dapat diubah dari transaksi ini." }
+        require(dao.getTradePurchase(eventId) == null) { "Ubah belanja barang dagangan lewat lembar belanjanya, supaya stoknya ikut." }
         val old = dao.getEvent(eventId) ?: error("Transaksi tidak ditemukan.")
         requireValid(draft)
         // The old form does not carry the phase-2 links (DEC-029); an edit keeps them, so a note payment
@@ -937,11 +954,6 @@ class FinanceRepository(
         }
         val sale = old.saleId?.let { dao.getSale(it) }
         val autoNote = sale?.takeIf { isAutoPayment(old, it) }
-        if (autoNote != null) {
-            listOfNotNull(old.productId, event.productId).distinct().forEach { productId ->
-                if (dao.getProduct(productId)?.kind == "TRADED") require(dao.countKnownTradeSalesFrom(productId, minOf(old.dateEpochDay, event.date.toEpochDay()), autoNote.id) == 0) { "Transaksi ini memengaruhi modal penjualan berikutnya." }
-            }
-        }
         if (sale != null && autoNote == null) {
             // DEC-029 M3: a payment of a note stays a payment of that note, within what is owed.
             require(event.type == FinancialEventType.CASH_INCOME) { "Ini pembayaran nota; jenisnya tetap uang masuk." }
@@ -958,6 +970,7 @@ class FinanceRepository(
             event = event.copy(saleId = null)
         }
         insertEventWithAutoNote(event, createdAtEpochMillis = old.createdAtEpochMillis)
+        if (autoNote != null) old.productId?.let { recostTrade(it, old.dateEpochDay) }
     }
 
     /** Whether an edit leaves a note payment's product, quantity and unit as they were (M3). */
@@ -1186,8 +1199,9 @@ class FinanceRepository(
         require(existing == null || existing.projectId == projectId) { "Nota berasal dari unit usaha lain." }
         require(draft.lines.isNotEmpty()) { "Isi minimal satu baris produk." }
         existing?.let { sale ->
-            val firstPaid = dao.getSalePayments(sale.id).minOfOrNull { it.dateEpochDay }
-            require(firstPaid == null || draft.date.toEpochDay() <= firstPaid) { "Tanggal bayar tidak boleh sebelum tanggal nota. Ubah atau hapus pembayarannya dulu." }
+            val payments = dao.getSalePayments(sale.id)
+            val firstPaid = payments.minOfOrNull { it.dateEpochDay }
+            require(firstPaid == null || (firstPaid == sale.dateEpochDay && paymentFollows(sale, draft, payments)) || draft.date.toEpochDay() <= firstPaid) { "Tanggal bayar tidak boleh sebelum tanggal nota. Ubah atau hapus pembayarannya dulu." }
         }
         val consignment = existing?.consignmentId?.let { dao.getConsignment(it) }
         val lines = if (consignment == null) {
@@ -1236,14 +1250,24 @@ class FinanceRepository(
     /** Deletes a note with its payments; returns how many payments went with it (the UI names them before). */
     suspend fun deleteSale(id: String): Int = database.withTransaction {
         val sale = dao.getSale(id) ?: error("Nota tidak ditemukan.")
-        dao.getSaleLines(id).mapNotNull { it.productId }.distinct().forEach { productId ->
-            if (dao.getProduct(productId)?.kind == "TRADED") require(dao.countKnownTradeSalesFrom(productId, sale.dateEpochDay, id) == 0) { "Nota ini memengaruhi modal penjualan berikutnya." }
-        }
+        val productIds = dao.getSaleLines(id).mapNotNull { it.productId }.distinct()
         val payments = dao.getSalePayments(id)
         payments.forEach { dao.deleteEvent(it.id) }
         require(dao.deleteSale(id) == 1) { "Nota tidak ditemukan." }
+        productIds.forEach { recostTrade(it, sale.dateEpochDay) }
         payments.size
     }
+
+    /** Deletes one payment and keeps its note, which then owes that amount again. */
+    suspend fun deleteSalePayment(eventId: String) = database.withTransaction {
+        val saleId = requireNotNull(dao.getEvent(eventId)?.saleId) { "Pembayaran tidak ditemukan." }
+        require(dao.getSale(saleId)?.contactId != null) { "Pilih pelanggan di nota ini dulu, supaya jelas siapa yang belum bayar." }
+        dao.deleteEvent(eventId)
+    }
+
+    /** The one payment of a paid note without a customer is the note's own: amount and date follow it (DEC-058). */
+    private suspend fun paymentFollows(sale: SaleEntity, draft: SaleDraft, payments: List<FinancialEventEntity>) =
+        SalesMath.paymentFollowsTotal(draft.contactId != null, payments.size, payments.sumOf { it.amountRupiah }, saleTotal(sale))
 
     private data class NoteLine(val productId: String?, val name: String, val unitName: String, val content: BigDecimal, val quantity: BigDecimal, val unitPriceRupiah: Long)
 
@@ -1273,31 +1297,31 @@ class FinanceRepository(
         return NoteLine(product.id, product.name, unit, record.contentOf(unit), quantity, line.unitPriceRupiah)
     }
 
-    private data class TradeStep(val date: Long, val time: Long, val kind: String, val quantity: BigDecimal, val amount: Long = 0)
-
-    /** Returns null if historical stock cannot be priced safely. */
-    private suspend fun tradeInventory(productId: String, date: LocalDate, cutoffTime: Long, excludeSaleId: String?): com.mankeu.domain.TradeInventoryCost? {
-        if (dao.tradeSyncEnabled() || dao.countTradeConsignmentLines(productId) > 0) return null
-        val purchases = dao.getTradePurchaseHistory(productId).map { TradeStep(it.dateEpochDay, it.createdAtEpochMillis, "BUY", it.quantityText.toBigDecimal(), it.amountRupiah) }
-        val movements = dao.getProductMovements(productId).map { TradeStep(it.dateEpochDay, it.createdAtEpochMillis, it.movementType, it.quantityText.toBigDecimal()) }
-        val sales = dao.getTradeSaleHistory(productId).filter { it.saleId != excludeSaleId }.map {
-            if (it.consignmentId != null) return null
-            TradeStep(it.dateEpochDay, it.createdAtEpochMillis, "SALE", it.quantityText.toBigDecimal() * it.contentText.toBigDecimal())
+    /**
+     * Gives every sale of a traded product from [fromDay] on the cost its history now supports
+     * (DEC-058). Called after any change to that history, so nothing in it has to be refused. An
+     * imported note keeps the cost its file stated while there is no purchase to price it from.
+     * ponytail: replays the product's whole history; start from a stored state if that gets slow.
+     */
+    private suspend fun recostTrade(productId: String, fromDay: Long) {
+        val record = productRecord(productId) ?: return
+        if (record.product.kind != "TRADED" || record.recipe.isNotEmpty()) return
+        val movements = dao.getProductMovements(productId)
+        if (dao.tradeSyncEnabled() || dao.countTradeConsignmentLines(productId) > 0 || movements.any { it.movementType != ProductMovementType.ADJUSTMENT.name }) {
+            dao.forgetTradeCosts(productId, fromDay)
+            return
         }
-        val allSteps = purchases + movements + sales
-        if (allSteps.any { it.date == date.toEpochDay() && it.time == cutoffTime }) return null
-        val steps = allSteps.filter { it.date < date.toEpochDay() || (it.date == date.toEpochDay() && it.time < cutoffTime) }.sortedWith(compareBy({ it.date }, { it.time }))
-        if (steps.zipWithNext().any { (a, b) -> a.date == b.date && a.time == b.time }) return null
-        var state: com.mankeu.domain.TradeInventoryCost? = com.mankeu.domain.TradeInventoryCost.empty()
-        for (step in steps) {
-            state = when (step.kind) {
-                "BUY" -> state?.purchase(step.quantity, step.amount)
-                "SALE" -> state?.let { if (step.quantity > it.quantity) null else it.sell(step.quantity).remaining }
-                "ADJUSTMENT" -> if (step.quantity.signum() == 0) com.mankeu.domain.TradeInventoryCost.empty() else state?.count(step.quantity) ?: com.mankeu.domain.TradeInventoryCost.empty().count(step.quantity)
-                else -> null
-            }
+        val sales = dao.getTradeSaleLines(productId)
+        val costs = tradeSaleCosts(
+            dao.getTradePurchaseHistory(productId).map { TradeStep(it.id, TradeStepKind.BUY, it.dateEpochDay, it.createdAtEpochMillis, it.quantityText.toBigDecimal(), it.amountRupiah) } +
+                movements.map { TradeStep(it.id, TradeStepKind.COUNT, it.dateEpochDay, it.createdAtEpochMillis, it.quantityText.toBigDecimal()) } +
+                sales.map { TradeStep(it.id, TradeStepKind.SELL, it.dateEpochDay, it.createdAtEpochMillis, base(it.quantityText, it.contentText)) },
+        )
+        sales.filter { it.dateEpochDay >= fromDay }.forEach { line ->
+            val cost = costs[line.id]
+            if (cost == null && line.imported) return@forEach
+            if (line.hppRupiah != (cost ?: 0L) || line.costKnown != (cost != null)) dao.setSaleLineCost(line.id, cost ?: 0L, cost != null)
         }
-        return state
     }
 
     private suspend fun productRecord(productId: String): ProductRecord? =
@@ -1309,13 +1333,15 @@ class FinanceRepository(
         val subtotal = SalesMath.subtotal(inputs)
         require(draft.discountRupiah in 0..subtotal) { "Diskon harus antara Rp0 dan subtotal ${rupiah(subtotal)}." }
         val total = SalesMath.total(inputs, draft.discountRupiah)
-        val alreadyPaid = existing?.let { s -> dao.getSalePayments(s.id).sumOf { it.amountRupiah } }
+        val payments = existing?.let { dao.getSalePayments(it.id) }.orEmpty()
+        val alreadyPaid = if (existing == null) null else payments.sumOf { it.amountRupiah }
+        val paymentFollows = existing != null && paymentFollows(existing, draft, payments)
         if (alreadyPaid == null) {
             require(draft.paidNowRupiah in 0..total) { "Dibayar sekarang harus antara Rp0 dan total ${rupiah(total)}." }
         } else {
-            require(total >= alreadyPaid) { "Total nota ${rupiah(total)} lebih kecil dari yang sudah dibayar ${rupiah(alreadyPaid)}. Hapus pembayarannya dulu." }
+            require(paymentFollows || total >= alreadyPaid) { "Total nota ${rupiah(total)} lebih kecil dari yang sudah dibayar ${rupiah(alreadyPaid)}. Hapus pembayarannya dulu." }
         }
-        val paid = alreadyPaid ?: draft.paidNowRupiah
+        val paid = if (paymentFollows) total else alreadyPaid ?: draft.paidNowRupiah
         val contact = draft.contactId?.let { dao.getContact(it) }
         require(draft.contactId == null || contact?.businessId == project.businessId) { "Pelanggan tidak ditemukan di usaha ini." }
         // F2-3: a note that is not fully paid needs a customer; a paid one may be "Umum".
@@ -1329,13 +1355,7 @@ class FinanceRepository(
                 TransactionCalculation.parseQuantity(before.quantityText)?.compareTo(after.quantity) == 0 && before.unitPriceRupiah == after.unitPriceRupiah
         }
         val tradeIds = (lines.mapNotNull { it.productId } + previousLines.mapNotNull { it.productId }).distinct().filter { dao.getProduct(it)?.kind == "TRADED" }
-        if (existing != null && (draft.date.toEpochDay() != existing.dateEpochDay || !unchangedLines)) {
-            tradeIds.forEach { id -> require(dao.countKnownTradeSalesFrom(id, minOf(existing.dateEpochDay, draft.date.toEpochDay()), existing.id) == 0) { "Nota ini memengaruhi modal penjualan berikutnya." } }
-        } else if (existing == null) {
-            tradeIds.forEach { id -> require(dao.countKnownTradeSalesFrom(id, draft.date.toEpochDay() + 1) == 0) { "Tanggal nota lebih awal dari penjualan yang modalnya sudah dicatat." } }
-        }
         val reuseSnapshots = unchangedLines && (tradeIds.isEmpty() || existing?.dateEpochDay == draft.date.toEpochDay())
-        val tradeStates = mutableMapOf<String, com.mankeu.domain.TradeInventoryCost?>()
         val now = System.currentTimeMillis()
         val saleId = existing?.id ?: UUID.randomUUID().toString()
         val sale = SaleEntity(
@@ -1360,13 +1380,6 @@ class FinanceRepository(
             val productCost = record?.let { ProductCosting.cost(it.spec, prices) }
             val manual = record?.product?.manualCostRupiah?.takeIf { record.recipe.isEmpty() && record.product.kind != "TRADED" }
             val traded = record?.product?.kind == "TRADED" && record.recipe.isEmpty()
-            val tradeCost = if (traded && consignmentId == null) {
-                val id = requireNotNull(l.productId)
-                if (!tradeStates.containsKey(id)) tradeStates[id] = tradeInventory(id, draft.date, existing?.createdAtEpochMillis ?: now, existing?.id)
-                val result = tradeStates[id]?.let { state -> if (l.content * l.quantity > state.quantity) null else state.sell(l.content * l.quantity) }
-                tradeStates[id] = result?.remaining
-                result?.costRupiah
-            } else null
             SaleLineEntity(
                 id = UUID.randomUUID().toString(),
                 saleId = saleId,
@@ -1376,10 +1389,11 @@ class FinanceRepository(
                 quantityText = l.quantity.stripTrailingZeros().toPlainString(),
                 unitPriceRupiah = l.unitPriceRupiah,
                 totalRupiah = SalesMath.lineTotal(l.quantity, l.unitPriceRupiah),
-                hppRupiah = if (traded) tradeCost ?: 0 else if (record == null) 0 else if (manual != null) TransactionCalculation.computeTotalRupiah(l.content * l.quantity, manual) else ProductCosting.hpp(record.spec, prices, l.content * l.quantity),
+                hppRupiah = if (traded || record == null) 0 else if (manual != null) TransactionCalculation.computeTotalRupiah(l.content * l.quantity, manual) else ProductCosting.hpp(record.spec, prices, l.content * l.quantity),
                 sortOrder = index,
                 name = record?.product?.name ?: l.name,
-                costKnown = if (traded) tradeCost != null else record != null && (manual != null || productCost?.complete == true),
+                // A traded line is priced from the product's history below, once it is stored.
+                costKnown = !traded && record != null && (manual != null || productCost?.complete == true),
             )
         }
         if (existing == null) {
@@ -1391,7 +1405,17 @@ class FinanceRepository(
             // following its payment, and the payment no longer claims one product and quantity.
             if (!reuseSnapshots) dao.clearSaleFieldsOfPayments(saleId)
         }
-        if (!reuseSnapshots) dao.insertSaleLines(entities)
+        if (!reuseSnapshots) {
+            dao.insertSaleLines(entities)
+            tradeIds.forEach { recostTrade(it, minOf(existing?.dateEpochDay ?: sale.dateEpochDay, sale.dateEpochDay)) }
+        }
+        if (paymentFollows) dao.getSalePayments(saleId).single().let { payment ->
+            val day = if (payment.dateEpochDay == existing?.dateEpochDay) sale.dateEpochDay else payment.dateEpochDay
+            if (total == 0L) dao.deleteEvent(payment.id)
+            else if (total != payment.amountRupiah || day != payment.dateEpochDay) {
+                replaceEvent(payment, payment.toDomain().copy(amountRupiah = total, date = LocalDate.ofEpochDay(day)))
+            }
+        }
         if (existing == null && draft.paidNowRupiah > 0) insertSalePayment(sale, draft.paidNowRupiah, draft.date)
         return saleId
     }
@@ -1456,7 +1480,9 @@ class FinanceRepository(
     /** Inserts [event]; an old-form product sale also gets its note (DEC-029 M4). */
     private suspend fun insertEventWithAutoNote(event: MoneyEvent, createdAtEpochMillis: Long = System.currentTimeMillis()) {
         insertEventLinkingNote(event, createdAtEpochMillis)?.let { linked ->
-            insertAutoNote(linked, createdAtEpochMillis, productRecord(requireNotNull(linked.productId)), materialPrices(linked.businessId))
+            val productId = requireNotNull(linked.productId)
+            insertAutoNote(linked, createdAtEpochMillis, productRecord(productId), materialPrices(linked.businessId))
+            recostTrade(productId, linked.date.toEpochDay())
         }
     }
 
@@ -1668,7 +1694,7 @@ class FinanceRepository(
      */
     suspend fun deleteEvent(eventId: String) = database.withTransaction {
         val event = dao.getEvent(eventId) ?: return@withTransaction
-        dao.getTradePurchase(eventId)?.let { purchase -> require(dao.countKnownTradeSalesFrom(purchase.productId, event.dateEpochDay) == 0) { "Belanja ini dipakai untuk modal penjualan berikutnya." } }
+        val tradePurchase = dao.getTradePurchase(eventId)
         if (event.type == FinancialEventType.CREDIT_PURCHASE.name) {
             val payments = dao.getSupplierPayments(event.id).size
             require(payments == 0) { "Belanja tempo ini punya $payments pembayaran. Hapus pembayarannya dulu." }
@@ -1677,6 +1703,7 @@ class FinanceRepository(
         // payment an old-form product sale made its note for, which takes the note with it.
         val autoNote = event.saleId?.let { dao.getSale(it) }?.takeIf { isAutoPayment(event, it) }
         if (autoNote != null) deleteSale(autoNote.id) else dao.deleteEvent(eventId)
+        if (tradePurchase != null) recostTrade(tradePurchase.productId, event.dateEpochDay)
     }
 
     /**

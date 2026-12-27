@@ -5,7 +5,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Fixed
+- Nota, belanja dagangan dan hitung stok dari hari sebelumnya bisa dicatat, diubah atau dihapus walau sudah ada penjualan sesudahnya; stok dan modal dihitung ulang (DEC-058).
+- Nota lunas tanpa pelanggan bisa dikoreksi; pembayarannya mengikuti total baru.
+- Menjual lebih dari stok tercatat tidak lagi menghilangkan modal seluruh baris.
+- Jumlah belanja dagangan mulai kosong, sehingga mengetik 24 tidak menjadi 124.
+- Bantuan "Memperbaiki catatan yang salah" menjelaskan tombol yang benar-benar ada.
+
 ### Added
+- Tombol hapus dengan konfirmasi pada form uang, lembar belanja dagangan dan setiap pembayaran nota yang punya pelanggan.
+- Belanja dagangan dapat diubah dari Catatan.
 - Barang dagangan dapat dicatat sebagai belanja tunai yang menambah stok; catatan ikut dalam cadangan dan sinkron.
 - Produk baru dapat ditandai sebagai barang yang dibeli untuk dijual tanpa mengisi resep produksi.
 - Workbook menyertakan jenis produk, pilihan pencatatan stok, modal manual dan susut per batch.

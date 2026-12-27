@@ -1,5 +1,17 @@
 # Activity Log
 
+### [2026-12-24 07:55] [Claude Code (Opus 5.6) — berkas sementara emulator ke E:]
+- **Goal**: Owner request: stop the Android emulator from filling drive C: with `.qcow2` overlays.
+- **Actions**: `run_emulator.bat` sets `TEMP`/`TMP` to `E:\Android\temp` for its own process and passes emulator arguments through; without arguments it still opens `Medium_Phone`. The global Windows variables are unchanged.
+- **Files**: `run_emulator.bat`, `logs/ACTIVITY_LOG.md`.
+- **Verification**: [verified] After the old emulator was closed, 9 leftover overlays (7.51 GB) were deleted from `%TEMP%\AndroidEmulator` on C:. `Mankeu_Codex_20261113b` started through the script with `-read-only -no-snapshot` wrote its overlays to `E:\Android\temp\AndroidEmulator` and none to C:. [unknown] Emulators started from Android Studio itself do not use this script.
+
+### [2026-12-24 07:30] [Claude Code (Opus 5.6) — audit logika, kemudahan pakai, dan fitur]
+- **Goal**: Owner request: an evidence-based audit of logic, intuitiveness and features, checked against over-engineering and compared with similar apps.
+- **Actions**: Audited `fase2-nota-piutang` (b538728) from a scratch copy, with `main` (f8a9bee) as comparison. Read the main code paths, ran the existing tests, wrote 13 reproduction tests, used the app as a new user on an emulator, and read the Play Store pages of similar apps. No app code changed.
+- **Files**: `docs/audit/2026-12-24_AUDIT_LOGIKA_INTUITIF_FITUR.md` (new), `docs/audit/2026-12-24_AuditReproTest.kt.txt` (new), `docs/audit/img/2026-12-24-koreksi-buntu.png` and `2026-12-24-laporan.png` (new), `logs/ACTIVITY_LOG.md`.
+- **Verification**: [verified] Unit tests 209/0. Reproduction tests: 12 of 13 fail, which reproduces the findings; the control test passes. All device test classes were run on the emulator: 10 failures, listed in section 9 of the report. [unknown] Real phone, Google sign-in, Drive backup and sync between phones.
+
 ### [2026-11-12 02:06] [Claude Code (Fable 5.2) — hotfix izin INTERNET di main (PK-0.1, PK-0.2)]
 - **Goal**: Owner decision K-15a = A: bring the INTERNET permission to `main` now instead of waiting for the MVP merge (audit 2026-11-12, T0).
 - **Actions**: Wrote `ManifestTest` first and saw it fail on `main`; declared `android.permission.INTERNET` in the app manifest (same lines as on `fase2-nota-piutang`).

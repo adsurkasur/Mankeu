@@ -1,0 +1,131 @@
+package com.mankeu.data
+
+import android.content.Context
+import android.util.Log
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.mankeu.domain.*
+import com.mankeu.sync.SyncSchema
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.*
+import org.junit.Assert.*
+import org.junit.runner.RunWith
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.YearMonth
+
+/** Audit: each test states what an owner would expect. A failure is a reproduced finding. */
+@RunWith(AndroidJUnit4::class)
+class AuditReproTest {
+    private lateinit var db: AppDatabase
+    private lateinit var r: FinanceRepository
+    private lateinit var biz: String
+    private lateinit var unit: String
+    private lateinit var book: String
+    private val today = LocalDate.of(2026, 12, 20)
+    private val yesterday = today.minusDays(1)
+
+    @Before fun setUp() = runBlocking {
+        val c = ApplicationProvider.getApplicationContext<Context>()
+        db = Room.inMemoryDatabaseBuilder(c, AppDatabase::class.java).addCallback(SyncSchema.callback).allowMainThreadQueries().build()
+        r = FinanceRepository(db)
+        r.createBusinessWithUnit("Warung Uji", "Umum").let { biz = it.first; unit = it.second }
+        book = r.books(unit).first().single { it.mode == BookMode.REALIZATION.name }.id
+    }
+    @After fun tearDown() = db.close()
+
+    private suspend fun traded() = r.saveProduct(unit, null, ProductDraft("Air", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 8_000)), emptyList(), kind = ItemKind.TRADED))
+    private suspend fun sell(p: String?, q: String, d: LocalDate, id: String? = null, price: Long = 8_000, name: String = ""): String =
+        r.saveSale(unit, id, SaleDraft(null, d, null, 0, "", listOf(SaleLineDraft(p, if (p == null) "" else "botol", q, price, name)), BigDecimal(q).multiply(BigDecimal(price)).toLong()))
+    private fun say(s: String) = Log.i("AUDIT", s).let { println(s) }
+
+    @Test fun t01_lateSaleYesterdayAfterSellingToday() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, today.minusDays(5))
+        sell(p, "1", today)
+        val e = runCatching { sell(p, "2", yesterday) }.exceptionOrNull(); say("t01 late sale -> $e")
+        assertNull(e)
+    }
+    @Test fun t02_fixYesterdaysNoteAfterSellingToday() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, today.minusDays(5))
+        val id = sell(p, "2", yesterday); sell(p, "1", today)
+        val e = runCatching { r.saveSale(unit, id, SaleDraft(null, yesterday, null, 2_000, "", listOf(SaleLineDraft(p, "botol", "2", 9_000)), 16_000)) }.exceptionOrNull(); say("t02 fix price, same total -> $e")
+        val d = runCatching { r.deleteSale(id) }.exceptionOrNull(); say("t02 delete note -> $d")
+        assertNull(e); assertNull(d)
+    }
+    @Test fun t03_fixWrongPurchaseAfterSelling() = runBlocking {
+        val p = traded(); val buy = r.recordTradePurchase(p, BigDecimal("24"), 1_200_000, yesterday)
+        sell(p, "1", today)
+        val e = runCatching { r.deleteEvent(buy) }.exceptionOrNull(); say("t03 delete purchase -> $e")
+        assertNull(e)
+    }
+    @Test fun t04_deletingUnitKeepsProductsAndProduction() = runBlocking {
+        val p = r.saveProduct(unit, null, ProductDraft("Kopi", "gelas", "10", listOf(SaleUnitDraft(name = "gelas", contentText = "1", priceRupiah = 20_000)), listOf(RecipeLineDraft("Bubuk", amountRupiah = 50_000))))
+        r.recordProduction(p, BigDecimal.ONE, today, "")
+        val res = r.removeProject(unit); say("t04 remove unit with product+production -> $res, product left=${db.financeDao().getProduct(p) != null}")
+        assertEquals(ScopeRemoval.ARCHIVED, res)
+    }
+    @Test fun t05_noteProfitEqualsHomeProfit() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, yesterday)
+        val id = sell(p, "10", today)
+        val note = r.sales(unit).first().single { it.sale.id == id }
+        val m = r.monthlySummary(book, YearMonth.from(today)).first()
+        say("t05 note profit=${note.total - note.hpp} home profit=${m.profitRupiah} basis=${m.profit.basis} hppLine=${m.hppRupiah}")
+        assertEquals(note.total - note.hpp, m.profitRupiah)
+    }
+    @Test fun t06_oneFreeLineInOldBusinessKeepsProfitVisible() = runBlocking {
+        val p = r.saveProduct(unit, null, ProductDraft("Kopi", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 20_000)), listOf(RecipeLineDraft("Bubuk", amountRupiah = 5_000))))
+        r.setProfitBasis(biz, ProfitBasis.ITEM_COST) // what every migrated business has
+        repeat(20) { sell(p, "1", today, price = 20_000) }
+        val before = r.monthlySummary(book, YearMonth.from(today)).first()
+        sell(null, "1", today, price = 2_000, name = "Kantong plastik")
+        val after = r.monthlySummary(book, YearMonth.from(today)).first()
+        say("t06 before incomplete=${before.profit.profitIncomplete} profit=${before.profitRupiah}; after one Rp2.000 free line incomplete=${after.profit.profitIncomplete}")
+        assertFalse(after.profit.profitIncomplete)
+    }
+    @Test fun t07_syncOnKeepsTradeCostKnown() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, yesterday)
+        com.mankeu.sync.SyncEngine(db).enable()
+        val id = sell(p, "1", today)
+        val known = r.sales(unit).first().single { it.sale.id == id }.lines.single().costKnown; say("t07 sync on, cost known=$known")
+        assertTrue(known)
+    }
+    @Test fun t08_materialCategoryIsNotFixedCost() = runBlocking {
+        val id = r.createCategory(biz, "Bumbu", CategoryRole.EXPENSE)
+        val c = r.categories(biz).first().single { it.id == id }; say("t08 'Bumbu' nature=${c.costNature} includedInHpp=${c.includedInHpp}")
+        assertNotEquals("FIXED", c.costNature)
+    }
+    @Test fun t09_removedBusinessCanBeFoundAgain() = runBlocking {
+        val (b2, _) = r.createBusinessWithUnit("Kedua", "Umum"); val p = traded(); r.recordTradePurchase(p, BigDecimal("1"), 1_000, today)
+        val res = r.removeBusiness(biz); val names = db.financeDao().getBusinesses().map { it.name }
+        say("t09 remove=$res visible=$names b2=$b2; repository has unarchive=" + FinanceRepository::class.java.methods.any { it.name.contains("unarchive", true) || it.name.contains("restore", true) })
+        assertTrue(FinanceRepository::class.java.methods.any { it.name.contains("unarchive", true) || it.name.contains("restore", true) })
+    }
+    @Test fun t10_oversellByOneKeepsKnownPart() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("10"), 50_000, yesterday)
+        val id = sell(p, "11", today); val l = r.sales(unit).first().single { it.sale.id == id }.lines.single()
+        say("t10 bought 10 sold 11 -> known=${l.costKnown} hpp=${l.hppRupiah}")
+        val next = r.recordTradePurchase(p, BigDecimal("24"), 120_000, today.plusDays(1)); val id2 = sell(p, "1", today.plusDays(2))
+        say("t10 after buying 24 more ($next), next sale known=${r.sales(unit).first().single { it.sale.id == id2 }.lines.single().costKnown}")
+        assertTrue(r.sales(unit).first().single { it.sale.id == id2 }.lines.single().costKnown)
+    }
+
+    @Test fun t11_walkInPaidNoteCanBeCorrected() = runBlocking {
+        val p = r.saveProduct(unit, null, ProductDraft("Kopi", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 20_000)), listOf(RecipeLineDraft("Bubuk", amountRupiah = 5_000))))
+        val id = sell(p, "2", today, price = 20_000)
+        val up = runCatching { sell(p, "3", today, id, price = 20_000) }.exceptionOrNull()
+        val down = runCatching { sell(p, "1", today, id, price = 20_000) }.exceptionOrNull()
+        say("t11 up -> $up"); say("t11 down -> $down")
+        assertNull(up); assertNull(down)
+    }
+    @Test fun t12_excelExportAfterOneTradePurchase() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, today)
+        val e = runCatching { r.exportProjectWorkbook(unit) }.exceptionOrNull(); say("t12 export -> $e"); assertNull(e)
+    }
+    @Test fun t13_controlOrdinarySaleWorks() = runBlocking {
+        val p = traded(); r.recordTradePurchase(p, BigDecimal("24"), 120_000, yesterday)
+        val id = sell(p, "2", today); val l = r.sales(unit).first().single { it.sale.id == id }.lines.single()
+        say("t13 control known=${l.costKnown} hpp=${l.hppRupiah}"); assertEquals(10_000L, l.hppRupiah)
+    }
+}

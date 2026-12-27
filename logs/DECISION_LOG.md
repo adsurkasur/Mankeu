@@ -1,5 +1,19 @@
 # Decision Log (Architecture Decision Records)
 
+### [DEC-060] Setiap layar menjawab satu pertanyaan pemilik
+- **Tanggal**: 2026-12-27; **status**: diterapkan di kode, belum diuji menyeluruh di perangkat. Arah (desain by intent, grafik ramping, literatur UMKM) dikonfirmasi pemilik; rinciannya usulan implementasi.
+- **Konteks**: Laporan memakai istilah akuntansi, bulan lalu tidak bisa dibuka, dan grafik kas satu batang memenuhi layar.
+- **Keputusan**: Laporan menjadi satu halaman untuk satu bulan dengan lima pertanyaan. Batang tipis enam bulan (`MonthBars`) menggantikan Vico (mengganti D-066); batang mendatar menggantikan donat; bulan berjalan tanpa panah naik/turun; rugi ditulis "Rugi". Ditambah "Cocokkan uang", pelajaran "Pahami usahamu", dan halaman pertama PDF dengan susunan sumber dan penggunaan dana. Teks bantuan, panduan web dan panduan Markdown dibuat dari satu sumber (`docs/guide`).
+- **Alasan dan alternatif**: `docs/design/DASAR_DESAIN.md` memuat pertanyaan tiap layar, sumber dan batas buktinya.
+- **Komponen**: ReportsScreen, HomeScreen, MonthBars, Lessons, FinancePdfExporter, strings, docs/guide, docs/panduan.
+
+### [DEC-059] Satu cara menghitung untung untuk semua usaha
+- **Tanggal**: 2026-12-27; **status**: diterapkan; lulus test unit dan sebagian test perangkat.
+- **Konteks**: Dua metode untung memberi angka berbeda di nota, Beranda dan Laporan, dan untung disembunyikan bila data kurang.
+- **Keputusan**: Untung = penjualan - modal barang yang laku + pemasukan lain - biaya lain. Penjualan tanpa modal memakai belanja bahan bulan itu sebagai pengganti, dibatasi nilai penjualannya. Untung selalu tampil dan ditandai "perkiraan" beserta sebabnya. Penjualan minimal dihitung dari angka bulan yang sama. Mengganti K-1/DEC-032, DEC-041 dan DEC-043. Kolom `businesses.profitBasis` tetap ada tetapi tidak dipakai; skema tetap 15. Cabang yang punya catatan disembunyikan dan bisa ditampilkan lagi; produknya tidak dihapus. Excel membawa belanja barang dagangan.
+- **Alasan dan alternatif**: Pilihan metode menuntut pemilik memahami akuntansi. Ekspor Excel tetap menolak utang pemasok dan titip jual, yang tidak punya layar.
+- **Komponen**: ProfitCalculator, MonthlySummary, TradeCosts, FinanceRepository/Dao, importer, exporter, sync, backup.
+
 ### [DEC-058] Semua catatan bisa dikoreksi; modal dagangan dihitung ulang dari riwayat
 - **Tanggal**: 2026-12-27; **status**: diterapkan. Arah (semua catatan bisa diubah dan dihapus) dikonfirmasi pemilik; rincian aturan di bawah adalah usulan implementasi.
 - **Konteks**: DEC-056/057 menyisakan tanggal mundur, edit dan hapus. Untuk melindungi modal yang sudah tersimpan di nota, aplikasi menolak koreksi di sembilan tempat, sehingga salah ketik kemarin tidak bisa diperbaiki setelah ada penjualan hari ini (audit 2026-12-24, L1-L4 dan L8).

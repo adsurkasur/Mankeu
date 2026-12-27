@@ -39,6 +39,8 @@ data class FinanceExportBook(
     val summary: FinancialSummary,
     /** Realisasi: the current month as every screen shows it (U2); the export prints its profit lines from here. */
     val month: MonthlySummary? = null,
+    /** Realisasi: every month from the first record, for the PDF's month-by-month table. */
+    val months: List<MonthlySummary> = emptyList(),
 )
 
 data class FinanceExportNote(val sale: SaleEntity, val lines: List<SaleLineEntity>, val payments: List<FinancialEventEntity>, val contact: ContactEntity?)
@@ -106,7 +108,6 @@ class FinanceWorkbookExporter(
                     listOf(
                         listOf("Usaha", bundle.business.name),
                         listOf("Unit usaha", bundle.project.name),
-                        listOf(MankeuTemplate.PROFIT_BASIS, bundle.business.profitBasis),
                         listOf(
                             "Dibuat pada",
                             Instant.ofEpochMilli(bundle.generatedAtEpochMillis).atZone(java.time.ZoneId.systemDefault())
@@ -151,7 +152,7 @@ class FinanceWorkbookExporter(
             listOf("Format", MankeuTemplate.MARKER),
             listOf("Versi format", MankeuTemplate.VERSION),
         ) + context + listOf(
-            listOf("Transaksi", "Satu baris satu transaksi buku Realisasi. Isi Pemasukan ATAU Pengeluaran saja. Tanggal YYYY-MM-DD. Penjualan: Produk, Jumlah, dan Satuan (satuan jual produk itu). Belanja bahan: Bahan (nama di lembar Stok Barang), Jumlah, dan Satuan beli; harga bahan mengikuti belanja terbaru. Harga Satuan (Rp) opsional; kosong berarti Pengeluaran dibagi Jumlah. Sifat Biaya (Tetap/Variabel) opsional, mengganti sifat kategori. Umur Pakai hanya untuk beli aset."),
+            listOf("Transaksi", "Satu baris satu transaksi buku Realisasi. Isi Pemasukan ATAU Pengeluaran saja. Tanggal YYYY-MM-DD. Penjualan: Produk, Jumlah, dan Satuan (satuan jual produk itu). Belanja bahan: Bahan (nama di lembar Stok Barang), Jumlah, dan Satuan beli; harga bahan mengikuti belanja terbaru. Belanja barang dagangan (Jenis Produk TRADED): Pengeluaran dengan Produk, Jumlah, dan Satuan; stok dan modalnya ikut terisi. Harga Satuan (Rp) opsional; kosong berarti Pengeluaran dibagi Jumlah. Sifat Biaya (Tetap/Variabel) opsional, mengganti sifat kategori. Umur Pakai hanya untuk beli aset."),
             listOf("Kategori", "Tulis nama kategori. Kategori yang belum ada dibuat otomatis saat impor. Lihat daftar di lembar Kategori."),
             listOf("Modal & prive", "Setoran modal: Pemasukan berkategori 'Setoran Modal Pemilik'. Ambil uang pribadi: Pengeluaran berkategori 'Ambil untuk Pribadi (Prive)'. Beli alat: Pengeluaran berkategori 'Beli Peralatan & Aset'."),
             listOf("Rencana Anggaran", "Biaya tetap, biaya sekali bayar, aset, dan rencana setoran modal buku Proyeksi. Berulang: Bulanan (tiap bulan periode) atau Sekali. Bulan YYYY-MM."),
@@ -160,7 +161,6 @@ class FinanceWorkbookExporter(
             listOf("Produksi & Stok", "Riwayat stok produk dan bahan. Jenis untuk produk (Bahan kosong): Produksi (Jumlah dalam satuan dasar yang bertambah; Batch opsional) atau Hitung stok (Jumlah yang dihitung jadi stok, boleh 0; Batch kosong); hanya untuk produk di lembar Produk berkas ini. Pemakaian bahan: Produk, Bahan, dan Jumlah bahan (satuan bahan) yang dipakai produksi di atasnya; tanpa baris ini produksi tidak mengurangi bahan. Jenis untuk bahan (Produk kosong): Bahan masuk, Bahan keluar, atau Hitung ulang bahan (boleh 0), Jumlah dalam satuan bahan; hanya untuk bahan di lembar Stok Barang berkas ini. Belanja bahan di Transaksi menambah stok bahan dengan sendirinya. Pada tanggal yang sama, baris ini dihitung sesudah transaksi hari itu, berurutan seperti di lembar."),
             listOf("Stok Barang", "Stok Awal: jumlah sebelum belanja dan gerakan di berkas ini; stok sekarang dihitung dari stok awal, belanja, dan lembar Produksi & Stok. Barang yang namanya sudah ada di aplikasi dilewati, beserta gerakannya. Diarsipkan: Ya untuk bahan yang sudah tidak dipakai tetapi masih disebut resep atau belanja lama; kosong berarti aktif."),
             listOf("Nota Penjualan", "Isi satu kode unik untuk setiap nota. Gunakan kode yang sama di Baris Nota dan Pembayaran Nota. Produk boleh kosong untuk barang atau jasa bebas; isi nama, jumlah dan harga. Modal Diketahui diisi Ya hanya bila modal barang tercatat; baris bebas menggunakan Tidak. Pelanggan wajib diisi jika belum lunas. Pembayaran nota ditulis di lembar Pembayaran Nota, bukan Transaksi."),
-            listOf("Panduan cara hitung untung", "SIMPLE berarti uang masuk dikurangi pengeluaran; ITEM_COST menggunakan modal barang. Ekspor membawa pengaturan sumber dan impor mensyaratkan pengaturan yang sama. Pada template kosong, biarkan baris ini tidak ada."),
             listOf("Aturan", "Jangan ubah nama lembar atau judul kolom. Lembar Laporan dan Kelayakan hanya hasil hitungan dan diabaikan saat impor."),
         ),
     )
@@ -353,7 +353,7 @@ class FinanceWorkbookExporter(
                     ) + cash
                 } else {
                     month.reportLines().map { (label, value) -> listOf("$mode ${month.monthLabel()}", label, value) } +
-                        (if (month.profit.profitIncomplete) listOf(listOf("$mode ${month.monthLabel()}", "Untung belum dapat dihitung", month.profit.incompleteWarning())) else emptyList()) + cash
+                        listOfNotNull(month.profit.estimateNote()?.let { listOf("$mode ${month.monthLabel()}", "Catatan", it) }) + cash
                 }
             }
         },
@@ -426,12 +426,12 @@ internal fun MonthlySummary.reportLines(): List<Pair<String, Long>> = buildList 
     add("Pendapatan" to incomeRupiah)
     add("Penjualan (nota)" to salesRupiah)
     if (otherIncomeRupiah != 0L) add("Pendapatan lain" to otherIncomeRupiah)
-    if (!profit.profitIncomplete) add("HPP (harga pokok penjualan)" to hppRupiah)
+    add("Modal barang terjual (HPP)" to hppRupiah)
     add("Biaya lain (termasuk penyusutan)" to otherCostRupiah)
     add("Penyusutan" to profit.depreciationRupiah)
-    if (!profit.profitIncomplete) add("Laba / rugi bulan ini" to profitRupiah)
-    add("Belanja biaya produksi (lewat HPP)" to productionSpendRupiah)
-    if (!profit.profitIncomplete) add("Selisih belanja produksi vs HPP" to productionVarianceRupiah)
+    add((if (profit.estimated) "Untung / rugi bulan ini (perkiraan)" else "Untung / rugi bulan ini") to profitRupiah)
+    add("Belanja barang & bahan" to productionSpendRupiah)
+    add("Belanja yang belum terjual" to productionVarianceRupiah)
     add("Uang masuk usaha" to moneyInRupiah)
     add("Uang keluar usaha" to moneyOutRupiah)
     add("Kas akhir bulan" to cashOnHandRupiah)

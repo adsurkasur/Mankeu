@@ -30,7 +30,7 @@ This choice can be revisited if an iOS requirement becomes funded and concrete. 
 | File selection/export | Android Storage Access Framework |
 | Dependency injection | Manual, a lazy container in `MankeuApplication` and `viewModelFactory` (Hilt rejected, D-082) |
 | Serialization | `PortableBackupCodec` (versioned binary snapshot) for backups and sync change sets; `org.json` for Drive |
-| Charts | Vico |
+| Charts | Own slim bars (`MonthBars`, DEC-060); no chart library |
 | Identity and cloud backup | Google Sign-In, Google Drive REST `appDataFolder` (optional) |
 | Tests | JVM unit tests, Room integration and migration tests (`MigrationTestHelper`), screenshot walks on the emulator |
 

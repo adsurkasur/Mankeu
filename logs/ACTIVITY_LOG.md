@@ -1,5 +1,12 @@
 # Activity Log
 
+### [2026-12-27 20:00] [Claude (Opus 5.6) — untung, Laporan, istilah dan panduan; BELUM SELESAI]
+- **Goal**: Membawa aplikasi ke kualitas siap pakai: hitungan untung, Laporan, istilah dan panduan memahami.
+- **Actions**: Menerapkan DEC-059 dan DEC-060; menulis dasar desain dari riset; menulis ulang PDF; membuat pembangun panduan dari teks bantuan; menyesuaikan test dengan kalimat baru.
+- **Files**: domain, data, importer, exporter, sync, backup, presentation, strings (id/en), test, docs/design/DASAR_DESAIN.md, docs/guide, docs/panduan, contoh simulasi dan log.
+- **Verification**: [verified] 206 test unit lulus dan test perangkat terkompilasi. Test perangkat: 10 dari 47 kelas selesai, 89 lulus dan 8 gagal (HomeScreenTest 6, OneNumberTest 2); SaleNoteFlowTest terhenti di tengah dengan 1 gagal. Kesembilan test itu sudah disunting sesudahnya tetapi BELUM dijalankan ulang. Panduan web dibuka di browser pada lebar 1024. [unknown] 36 kelas lain, UI asli untuk perubahan ini, tampilan PDF, panduan di layar HP, build rilis dan HP nyata.
+- **Next**: (1) jalankan semua test perangkat; (2) tambah test tampilkan lagi cabang, modal dagangan setelah sinkron, dan alur Cocokkan uang; (3) coba UI asli dan lihat PDF; (4) `scripts/capture_help_screenshots.ps1` lalu `python -I docs/guide/build_panduan.py`, karena gambar panduan masih tampilan lama; (5) video `docs/panduan/sehari_memakai_mankeu.mp4`, yang juga memerlukan teks `guide_video_steps` di help_strings.py; (6) ganti ModuleScreenshotTest dan gambar toko; (7) perbarui README, PROJECT_GUIDE, PRODUCT_REQUIREMENTS, DOMAIN_MODEL, QUALITY_GATES dan diagram; (8) build rilis.
+
 ### [2026-12-27 18:55] [Claude (Opus 5.6) — semua catatan bisa diubah dan dihapus]
 - **Goal**: Memperbaiki temuan audit 2026-12-24 L1-L4 dan L8: catatan yang salah tidak bisa dikoreksi setelah ada penjualan sesudahnya.
 - **Actions**: Mengganti sembilan penolakan dengan satu hitung ulang modal dagangan dari riwayat; menambah ubah belanja dagangan, hapus pembayaran nota dan tombol hapus di form uang; pembayaran nota lunas tanpa pelanggan mengikuti koreksi nota; jumlah belanja mulai kosong; bantuan dan kalimat konfirmasi disesuaikan; komponen EventCard yang tidak dipakai dihapus. Rincian di DEC-058.

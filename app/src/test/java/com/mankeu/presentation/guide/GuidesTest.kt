@@ -58,4 +58,11 @@ class GuidesTest {
         }
         assertTrue(HelpGroup.entries.all { group -> HelpArticle.entries.any { it.group == group } })
     }
+
+    /** The lesson must not teach a sum that does not add up: money + goods + debts = start + profit − taken. */
+    @Test
+    fun `every step of the money story adds up`() {
+        for (step in Story) assertEquals(100_000L + step.profit - step.taken, step.money + step.stock + step.owed)
+        assertEquals(listOf(20L, 30L, 60L), listOf(platesFor(12_000), platesFor(11_000), platesFor(10_000)))
+    }
 }

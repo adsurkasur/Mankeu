@@ -25,10 +25,13 @@ OUT = os.path.dirname(os.path.abspath(__file__))
 TX = ["Tanggal", "Keterangan", "Kategori", "Pemasukan (Rp)", "Pengeluaran (Rp)", "Produk", "Jumlah", "Sifat Biaya", "Umur Pakai (bulan)",
       "Satuan", "Bahan", "Harga Satuan (Rp)"]
 BUDGET = ["Bulan", "Kategori", "Item", "Jumlah", "Satuan", "Harga Satuan (Rp)", "Total (Rp)", "Berulang", "Sifat Biaya", "Umur Pakai (bulan)"]
-PRODUCT = ["Nama", "Satuan Dasar", "Hasil per Batch", "Target per Bulan", "Mulai Dijual (bulan ke-)"]
+PRODUCT = ["Nama", "Satuan Dasar", "Hasil per Batch", "Target per Bulan", "Mulai Dijual (bulan ke-)", "Jenis Produk", "Catat Stok", "Modal Manual (Rp)", "Susut per Batch"]
 SALE_UNIT = ["Produk", "Satuan", "Isi (satuan dasar)", "Harga Jual (Rp)"]
 RECIPE = ["Produk", "Komponen", "Bahan", "Jumlah per Batch", "Biaya per Batch (Rp)"]
 MOVEMENT = ["Tanggal", "Produk", "Jenis", "Jumlah (satuan dasar)", "Batch", "Catatan", "Bahan"]
+NOTE = ["Kode Nota", "Tanggal", "Jatuh Tempo", "Diskon (Rp)", "Catatan", "Pelanggan", "No. HP", "Alamat", "Catatan Pelanggan", "Sebagai Pelanggan", "Pemasok", "Diarsipkan", "Modal Perkiraan"]
+NOTE_LINE = ["Kode Nota", "Produk", "Nama", "Satuan", "Isi", "Jumlah", "Harga (Rp)", "Total (Rp)", "Modal (Rp)", "Modal Diketahui"]
+NOTE_PAYMENT = ["Kode Nota", "Tanggal", "Jumlah (Rp)", "Keterangan"]
 STOCK = ["Nama", "Satuan", "Harga Beli (Rp)", "Stok Awal", "Batas Minimum", "Diarsipkan"]
 
 JUAL, LAIN = "Penjualan & Jasa", "Pendapatan Lain"
@@ -176,6 +179,10 @@ def write(name, rows, products):
             rc.append([pname, c, None, None, cost])
     wb.create_sheet("Produksi & Stok").append(MOVEMENT)
     wb.create_sheet("Stok Barang").append(STOCK)
+    # Template v6: sales in these files stay plain income rows, so the note sheets are empty.
+    wb.create_sheet("Nota Penjualan").append(NOTE)
+    wb.create_sheet("Baris Nota").append(NOTE_LINE)
+    wb.create_sheet("Pembayaran Nota").append(NOTE_PAYMENT)
     path = os.path.join(OUT, f"{name}.xlsx")
     wb.save(path)
     return os.path.getsize(path)

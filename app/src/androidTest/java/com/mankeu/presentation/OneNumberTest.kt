@@ -26,11 +26,9 @@ import com.mankeu.data.AppDatabase
 import com.mankeu.data.FinanceRepository
 import com.mankeu.data.GoldenData
 import com.mankeu.data.WorkspaceSelection
-import com.mankeu.data.PlanAssembly
-import com.mankeu.domain.ActualBepCalculator
 import com.mankeu.domain.BookMode
 import com.mankeu.domain.MonthlySummary
-import com.mankeu.domain.ProfitBasis
+import com.mankeu.exporter.FinanceWorkbookExporter
 import com.mankeu.importer.FinanceWorkbookImporter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -48,7 +46,7 @@ import java.util.Locale
 import java.util.zip.ZipInputStream
 
 /**
- * U2, audit P7 "satu angka": for one month, Beranda, Laporan, the BEP card and the export show the
+ * U2, audit P7 "satu angka": for one month, Beranda, Laporan and the export show the
  * numbers of one [MonthlySummary]; no screen names a different number "untung" or "selisih".
  * The repository is pinned to October 2026, the month of the data.
  */
@@ -104,84 +102,52 @@ class OneNumberTest {
         // Export: the bundle carries the same summary and the xlsx prints its profit.
         val bundle = runBlocking { repository.buildProjectExportBundle(ids.projectId) }
         assertEquals(month, bundle.books.single { it.book.mode == BookMode.REALIZATION.name }.month)
-        val sheet = laporanSheet(runBlocking { repository.exportProjectWorkbook(ids.projectId) })
-        assertEquals(-310_000L, numberAfter(sheet, "Laba / rugi bulan ini"))
-        assertEquals(760_000L, numberAfter(sheet, "Selisih belanja produksi vs HPP"))
+        // This month holds a supplier debt, which the file format can not carry: the owner's export refuses it, the sheet itself is checked here.
+        assertTrue(runCatching { runBlocking { repository.exportProjectWorkbook(ids.projectId) } }.isFailure)
+        val sheet = laporanSheet(FinanceWorkbookExporter().export(bundle))
+        assertEquals(-310_000L, numberAfter(sheet, "Untung / rugi bulan ini"))
+        assertEquals(760_000L, numberAfter(sheet, "Belanja yang belum terjual"))
         // "Pendapatan" is the same sum as on Beranda and Laporan (review I-2); its parts are labelled apart.
         assertEquals(month.incomeRupiah, numberAfter(sheet, ">Pendapatan<"))
         assertEquals(month.salesRupiah, numberAfter(sheet, ">Penjualan (nota)<"))
         assertTrue("no all-months Realisasi profit in the export", sheet.split("<row").none { "Realisasi" in it && "Laba atau rugi" in it })
 
-        // The BEP card is built from the same month.
-        val products = runBlocking { repository.products(ids.projectId).first() }
-        assertEquals(month.profitRupiah, ActualBepCalculator.analyse(PlanAssembly.products(products, emptyMap()), PlanAssembly.actualMonth(month.profit, products)).profitRupiah)
-
         val viewModel = start(ids)
         assertEquals(month.profitRupiah, viewModel.uiState.value.thisMonth?.profitRupiah)
         checkScreens(month)
     }
 
+    /** DEC-059: missing information makes the figure an estimate with a reason; it never makes it disappear. */
     @Test
-    fun simpleBasisReadsOneSummaryOnEveryScreenAndInTheExport() {
-        val ids = runBlocking { GoldenData.keripikOctober(repository, database) }
-        runBlocking { repository.setProfitBasis(ids.businessId, ProfitBasis.SIMPLE) }
-        val month = runBlocking { repository.monthlySummary(ids.bookId).first() }
-        assertEquals(ProfitBasis.SIMPLE, month.profit.basis)
-        assertEquals(month.salesRupiah + month.otherIncomeRupiah - month.otherCostRupiah, month.profitRupiah)
-        assertEquals(0L, month.hppRupiah)
-        val bundle = runBlocking { repository.buildProjectExportBundle(ids.projectId) }
-        assertEquals(month, bundle.books.single { it.book.mode == BookMode.REALIZATION.name }.month)
-        val sheet = laporanSheet(runBlocking { repository.exportProjectWorkbook(ids.projectId) })
-        assertEquals(month.profitRupiah, numberAfter(sheet, "Laba / rugi bulan ini"))
-        val viewModel = start(ids)
-        assertEquals(month.profitRupiah, viewModel.uiState.value.thisMonth?.profitRupiah)
-        checkScreens(month)
-    }
-
-    @Test
-    fun legacyExpenseWithoutCategoryHidesProfitAndExplainsWhy() {
+    fun anUnclearCategoryStillShowsProfitAndSaysWhyItIsAnEstimate() {
         val ids = runBlocking { GoldenData.buSri(repository, database) }
         database.openHelper.writableDatabase.execSQL("UPDATE financial_events SET categoryId = NULL WHERE type = 'CASH_EXPENSE'")
-        val month = runBlocking { repository.monthlySummary(ids.bookId).first() }
-        assertTrue(month.profit.uncertainExpenseCategoryCount > 0)
-        assertTrue(month.profit.profitIncomplete)
-        start(ids)
-        exists("kategorinya belum jelas")
-        click("Laporan")
-        exists("kategorinya belum jelas")
-        assertTrue(compose.onAllNodesWithText("Untung / Rugi bulan ini", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        val workbook = runBlocking { repository.exportProjectWorkbook(ids.projectId) }
-        val sheets = ZipInputStream(ByteArrayInputStream(workbook)).use { zip ->
-            generateSequence { zip.nextEntry }.filter { it.name.startsWith("xl/worksheets/") }.map { zip.readBytes().decodeToString() }.toList()
-        }
-        assertTrue(sheets.any { "kategori" in it && "belum jelas" in it })
-        assertTrue(sheets.none { "Laba / rugi bulan ini" in it })
+        assertEstimateEverywhere(ids, "kategorinya belum jelas")
     }
 
     @Test
-    fun unknownSaleCostHidesProfitOnHomeReportAndWorkbook() {
+    fun anUnknownSaleCostStillShowsProfitAndSaysWhyItIsAnEstimate() {
         val ids = runBlocking { GoldenData.buSri(repository, database) }
-        database.openHelper.writableDatabase.execSQL("UPDATE sale_lines SET costKnown = 0")
+        database.openHelper.writableDatabase.execSQL("UPDATE sale_lines SET costKnown = 0, hppRupiah = 0")
         val month = runBlocking { repository.monthlySummary(ids.bookId).first() }
-        assertTrue(month.profit.profitIncomplete)
+        // The minyak bought this month stands in for the unknown cost: 600.000 + 50.000 − 260.000.
+        assertEquals(390_000L, month.profitRupiah)
+        assertEstimateEverywhere(ids, "modal sebagian barang belum diisi")
+    }
+
+    private fun assertEstimateEverywhere(ids: GoldenData.Ids, reason: String) {
+        val month = runBlocking { repository.monthlySummary(ids.bookId).first() }
+        assertTrue(month.profit.estimated)
         start(ids)
-        exists("modal barangnya belum diketahui")
-        assertTrue(compose.onAllNodesWithText(month.profitRupiah.toRupiah(), useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+        assertBeside("Untung bulan ini", month.profitRupiah.toRupiah())
+        exists("Masih perkiraan")
         click("Laporan")
-        exists("modal barangnya belum diketahui")
-        assertTrue(compose.onAllNodesWithText("Untung / Rugi bulan ini", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        scrollTo("Supaya tidak rugi")
-        click("Supaya tidak rugi")
-        exists("modal barangnya belum diketahui")
-        assertTrue(compose.onAllNodesWithText("Status BEP", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        val pdf = runBlocking { repository.exportProjectPdf(ids.projectId) }
-        assertTrue(pdf.decodeToString(0, 4) == "%PDF")
-        val workbook = runBlocking { repository.exportProjectWorkbook(ids.projectId) }
-        val sheets = ZipInputStream(ByteArrayInputStream(workbook)).use { zip ->
-            generateSequence { zip.nextEntry }.filter { it.name.startsWith("xl/worksheets/") }.map { zip.readBytes().decodeToString() }.toList()
-        }
-        assertTrue(sheets.any { "Untung belum dapat dihitung" in it })
-        assertTrue(sheets.none { "Laba / rugi bulan ini" in it })
+        assertBeside("Untung Oktober 2026", month.profitRupiah.toRupiah())
+        exists(reason)
+        assertTrue(runBlocking { repository.exportProjectPdf(ids.projectId) }.decodeToString(0, 4) == "%PDF")
+        val sheet = laporanSheet(runBlocking { repository.exportProjectWorkbook(ids.projectId) })
+        assertEquals(month.profitRupiah, numberAfter(sheet, "Untung / rugi bulan ini (perkiraan)"))
+        assertTrue(reason in sheet)
     }
 
     @Test
@@ -196,52 +162,43 @@ class OneNumberTest {
         checkScreens(month)
         // Today's recipe cost (Rp6.050 a bungkus) must not give a second gap.
         assertTrue(compose.onAllNodesWithText("224.000", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        // Komparasi is money, never "untung".
-        scrollTo("Uang vs rencana")
-        click("Uang vs rencana")
-        exists("Uang masuk/keluar vs rencana")
-        assertTrue(compose.onAllNodesWithText("Laba / Rugi kas", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-        assertTrue(compose.onAllNodesWithText("Untung", substring = true, useUnmergedTree = true).fetchSemanticsNodes().none { text(it).startsWith("Untung") && text(it) != "Untung dan uang" })
     }
 
-    /** Every profit and selisih figure on Beranda, Laporan and the BEP card equals [month]'s. */
+    /** Every figure on Beranda and Laporan is [month]'s, and a loss is called a loss instead of a minus. */
     private fun checkScreens(month: MonthlySummary) {
-        val profit = month.profitRupiah.toRupiah()
-        val gap = month.productionVarianceRupiah.toRupiah()
-        val sentence = if (month.productionVarianceRupiah > 0) {
-            "Belanja produksi lebih besar ${kotlin.math.abs(month.productionVarianceRupiah).toRupiah()} dari modal barang terjual (stok bertambah atau modal barang terlalu rendah)."
-        } else {
-            "Belanja produksi lebih kecil ${kotlin.math.abs(month.productionVarianceRupiah).toRupiah()} dari modal barang terjual (stok terpakai atau modal barang terlalu tinggi)."
-        }
+        val profit = kotlin.math.abs(month.profitRupiah).toRupiah()
+        val word = if (month.profitRupiah < 0) "Rugi" else "Untung"
 
-        // Beranda (U4): one profit figure; tapping it shows its lines from the same summary. The
-        // reconciliation (selisih) and the BEP card are Laporan's, not Beranda's.
-        assertBeside("Untung bulan ini", profit)
-        absent("Penjualan bulan ini")
-        absent("Pendapatan bulan ini")
-        absent("semua bulan")
-        absent("Selisih")
-        absent("Status BEP")
-        click("Untung bulan ini")
+        assertBeside("$word bulan ini", profit)
         assertBeside("Penjualan", month.salesRupiah.toRupiah())
-        assertBeside("Modal barang terjual (HPP)", month.hppRupiah.toRupiah())
-        assertBeside("Biaya lain", month.otherCostRupiah.toRupiah())
-        assertBeside("Untung", profit)
-        assertEquals(month.profitRupiah, month.salesRupiah + month.otherIncomeRupiah - month.hppRupiah - month.otherCostRupiah)
+        assertBeside("Modal barang dan biaya", (month.hppRupiah + month.otherCostRupiah).toRupiah())
+        assertBeside("Uang di tangan", month.cashOnHandRupiah.toRupiah())
+        listOf("Pendapatan bulan ini", "semua bulan", "Selisih", "Status BEP").forEach(::absent)
 
-        // Laporan: the income statement names the month and shows the same profit, gap and bills.
-        click("Laporan")
-        exists("Laporan Laba Rugi · Oktober 2026")
-        assertBeside("Untung / Rugi bulan ini", profit)
-        assertBeside("Pendapatan Operasional", month.incomeRupiah.toRupiah())
-        assertBeside("Belanja produksi dibanding modal barang terjual", gap)
-        assertBeside("Tagihan belum dibayar pelanggan", month.receivableRupiah.toRupiah())
+        click("$word bulan ini")
+        assertBeside("$word Oktober 2026", profit)
+        assertBeside("Penjualan", month.salesRupiah.toRupiah())
+        assertBeside("Pemasukan lain", month.otherIncomeRupiah.toRupiah())
+        assertBeside("Modal barang yang terjual", month.hppRupiah.toRupiah())
+        assertBeside("Biaya lain (sewa, listrik, gaji, …)", month.otherCostRupiah.toRupiah())
+        assertBeside(word, profit)
+        assertBeside("Uang di awal bulan", (month.cashOnHandRupiah - month.cashChangeRupiah).toRupiah())
+        assertBeside("Uang di akhir bulan", month.cashOnHandRupiah.toRupiah())
+        press("Kenapa beda dengan untung?")
+        assertBeside(if (month.cashChangeRupiah < 0) "Uang berkurang" else "Uang bertambah", kotlin.math.abs(month.cashChangeRupiah).toRupiah())
+        val stock = month.productionVarianceRupiah
+        assertBeside(if (stock > 0) "Belanja yang belum laku (masih jadi stok)" else "Laku dari stok lama (tidak perlu belanja lagi)", kotlin.math.abs(stock).toRupiah())
+        when (val minimum = month.profit.breakEvenSalesRupiah) {
+            0L -> exists("Belum ada biaya lain yang harus ditutup")
+            else -> assertBeside("Minimal sebulan", minimum!!.toRupiah())
+        }
         absent("semua bulan")
-        scrollTo("Supaya tidak rugi")
-        click("Supaya tidak rugi")
-        scrollTo("Status BEP")
-        assertBeside("Untung bulan ini", profit)
-        if (month.hppRupiah > 0) exists(sentence)
+    }
+
+    private fun press(text: String) {
+        scrollTo(text)
+        compose.onAllNodes(hasText(text) and hasClickAction())[0].performSemanticsAction(SemanticsActions.OnClick)
+        settle()
     }
 
     private fun assertBeside(label: String, expected: String) {
@@ -256,7 +213,7 @@ class OneNumberTest {
             generateSequence { zip.nextEntry }.forEach { entry ->
                 if (entry.name.startsWith("xl/worksheets/")) {
                     val xml = zip.readBytes().decodeToString()
-                    if ("Laba / rugi bulan ini" in xml) return xml
+                    if ("Untung / rugi bulan ini" in xml) return xml
                 }
             }
         }
@@ -279,12 +236,12 @@ class OneNumberTest {
     private fun valuesBeside(label: String): List<String> {
         settle()
         val amounts = compose.onAllNodes(hasText("Rp", substring = true), useUnmergedTree = true).fetchSemanticsNodes()
-            .filter { text(it).matches(Regex("^[-−]?Rp.?[\\d.]+$")) }
+            .filter { text(it).matches(Regex("^([+−] )?-?Rp.?[\\d.]+$")) }
         return compose.onAllNodesWithText(label, useUnmergedTree = true).fetchSemanticsNodes().map { l ->
             val b = l.boundsInRoot
-            val beside = amounts.filter { it.boundsInRoot.center.y in b.top..b.bottom && it.boundsInRoot.left >= b.right - 1 }
+            val beside = amounts.filter { it.boundsInRoot.top < b.bottom && it.boundsInRoot.bottom > b.top && it.boundsInRoot.left >= b.right - 1 }
             val below = amounts.filter { it.boundsInRoot.top >= b.bottom - 1 && it.boundsInRoot.left < b.right && it.boundsInRoot.right > b.left }
-            text(beside.minByOrNull { it.boundsInRoot.left } ?: below.minBy { it.boundsInRoot.top })
+            text(beside.minByOrNull { it.boundsInRoot.left } ?: below.minBy { it.boundsInRoot.top }).removePrefix("+ ").removePrefix("− ")
         }
     }
 

@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mankeu.R
-import com.mankeu.presentation.incompleteWarningResource
 import com.mankeu.data.SaleRecord
 import com.mankeu.domain.FinancialEventType
 import com.mankeu.domain.MonthlySummary
@@ -90,9 +89,15 @@ fun HomeScreen(
     onOpenCustomer: (String) -> Unit = {},
     /** Opens the existing local backup chooser from a fresh-install state. */
     onOpenBackup: () -> Unit = {},
+    /** Records the gap "Cocokkan uang" found: the form for it, opened with the amount (negative = money out). */
+    onRecordGap: (MoneyFormMode, Long) -> Unit = { _, _ -> },
     expanded: Boolean = false,
 ) {
     val month = state.thisMonth
+    var counting by rememberSaveable { mutableStateOf(false) }
+    if (counting && month != null) {
+        CashCountSheet(month.cashOnHandRupiah, onDismiss = { counting = false }, onSale = { counting = false; onNewSale() }) { mode, gap -> counting = false; onRecordGap(mode, gap) }
+    }
     LazyColumn(
         contentPadding = PaddingValues(
             start = if (expanded) Space.Section else Space.Edge,
@@ -155,12 +160,14 @@ fun HomeScreen(
 
         item(key = "profit_card") {
             val last = state.monthlySummaries.firstOrNull { it.month == month.month.minusMonths(1) }
-            ProfitCard(month, last)
+            ProfitCard(month, last) { onNavigate(Destination.REPORTS) }
         }
-        item(key = "cash_on_hand") { ListRowField(stringResource(R.string.home_cash_on_hand), month.cashOnHandRupiah.toRupiah(), { onNavigate(Destination.REPORTS) }) }
+        item(key = "cash_on_hand") {
+            ListRowField(stringResource(R.string.home_cash_on_hand), month.cashOnHandRupiah.toRupiah(), { counting = true }, supporting = stringResource(R.string.home_cash_count_hint))
+        }
         // A first-time owner who records sales but not the money already in the drawer sees a negative
         // balance and reads it as a loss (audit 2026-10-22): say why and offer the entry that fixes it.
-        if (month.cashOnHandRupiah < 0 && state.summary.financingCashFlowRupiah <= 0) {
+        if (month.cashOnHandRupiah < 0 && state.monthlySummaries.all { it.capitalInRupiah == 0L }) {
             item(key = "negative_cash") {
                 EmptyCard(
                     stringResource(R.string.home_negative_cash_title),
@@ -231,24 +238,17 @@ internal fun customerBills(sales: List<SaleRecord>, today: LocalDate): List<Cust
         }
         .sortedByDescending { it.outstandingRupiah }
 
+/** The one number an owner opens the app for. The sum behind it lives in Laporan, one tap away. */
 @Composable
-private fun ProfitCard(month: MonthlySummary, lastMonth: MonthlySummary?) {
+private fun ProfitCard(month: MonthlySummary, lastMonth: MonthlySummary?, onOpen: () -> Unit) {
     val semantic = LocalMankeuSemanticColors.current
-    if (month.profit.profitIncomplete) {
-        MankeuCard {
-            Text(stringResource(R.string.home_profit), style = MankeuType.Caption)
-            Text(stringResource(month.profit.incompleteWarningResource()), color = semantic.warning)
-        }
-        return
-    }
-    var open by rememberSaveable { mutableStateOf(false) }
     val profit = month.profitRupiah
-    MankeuCard(onClick = { open = !open }) {
+    MankeuCard(onClick = onOpen) {
         // Label, figure and comparison read as one block; the card's 12 dp gap separates blocks.
         Column {
-            Text(stringResource(R.string.home_profit), style = MankeuType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(if (profit < 0) R.string.home_loss else R.string.home_profit), style = MankeuType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
-                profit.toRupiah(),
+                kotlin.math.abs(profit).toRupiah(),
                 style = MankeuType.Figure,
                 color = when {
                     profit > 0 -> semantic.success
@@ -256,31 +256,50 @@ private fun ProfitCard(month: MonthlySummary, lastMonth: MonthlySummary?) {
                     else -> MaterialTheme.colorScheme.onSurface
                 },
             )
-            val diff = lastMonth?.takeUnless { it.profit.profitIncomplete }?.let { profit - it.profitRupiah }
+            ProfitComparison(month, lastMonth)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            AmountLine(stringResource(R.string.home_breakdown_sales), month.salesRupiah)
+            AmountLine(stringResource(R.string.home_all_costs), month.hppRupiah + month.otherCostRupiah)
+        }
+        if (month.profit.estimated) Text(stringResource(R.string.home_profit_estimate), style = MankeuType.Caption, color = semantic.warning)
+    }
+}
+
+/**
+ * "Cocokkan uang": count the drawer, compare with the records, and record what is missing. The one bookkeeping
+ * habit that measurably helped small owners (Drexler, Fischer & Schoar 2014), so it is two taps, not a report.
+ */
+@Composable
+internal fun CashCountSheet(recorded: Long, onDismiss: () -> Unit, onSale: () -> Unit, onRecord: (MoneyFormMode, Long) -> Unit) {
+    var counted by rememberSaveable { mutableStateOf<Long?>(null) }
+    val gap = counted?.minus(recorded)
+    com.mankeu.presentation.components.MankeuSheet(
+        title = stringResource(R.string.cash_count_title), onDismiss = onDismiss, onConfirm = onDismiss,
+        confirmLabel = stringResource(R.string.action_done),
+    ) {
+        AmountLine(stringResource(R.string.cash_count_recorded), recorded)
+        com.mankeu.presentation.components.form.MoneyInput(label = stringResource(R.string.cash_count_field), value = counted, onValueChange = { counted = it })
+        if (gap != null) {
+            val semantic = LocalMankeuSemanticColors.current
             Text(
                 when {
-                    diff == null -> stringResource(R.string.home_profit_tap)
-                    diff > 0 -> stringResource(R.string.home_vs_last_up, diff.toRupiah())
-                    diff < 0 -> stringResource(R.string.home_vs_last_down, (-diff).toRupiah())
-                    else -> stringResource(R.string.home_vs_last_same)
+                    gap == 0L -> stringResource(R.string.cash_count_match)
+                    gap < 0 -> stringResource(R.string.cash_count_less, (-gap).toRupiah())
+                    else -> stringResource(R.string.cash_count_more, gap.toRupiah())
                 },
-                style = MankeuType.Caption,
-                color = when {
-                    diff != null && diff > 0 -> semantic.success
-                    diff != null && diff < 0 -> semantic.danger
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
+                style = MankeuType.Body, fontWeight = FontWeight.SemiBold, color = if (gap == 0L) semantic.success else semantic.warning,
             )
-        }
-        AnimatedVisibility(open) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.Small)) {
-                HorizontalDivider(Modifier.padding(bottom = Space.Small))
-                AmountLine(stringResource(R.string.home_breakdown_sales), month.salesRupiah)
-                if (month.otherIncomeRupiah != 0L) AmountLine(stringResource(R.string.home_breakdown_other_income), month.otherIncomeRupiah)
-                AmountLine(stringResource(R.string.home_breakdown_hpp), month.hppRupiah)
-                AmountLine(stringResource(R.string.home_breakdown_other_cost), month.otherCostRupiah)
-                HorizontalDivider()
-                AmountLine(stringResource(R.string.home_breakdown_profit), profit, bold = true)
+            @Composable
+            fun choice(label: Int, onClick: () -> Unit) = androidx.compose.material3.OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(stringResource(label)) }
+            if (gap < 0) {
+                choice(R.string.cash_count_spent) { onRecord(MoneyFormMode.OTHER_OUT, gap) }
+                choice(R.string.cash_count_personal) { onRecord(MoneyFormMode.CAPITAL, gap) }
+            }
+            if (gap > 0) {
+                choice(R.string.cash_count_sale, onSale)
+                choice(R.string.cash_count_income) { onRecord(MoneyFormMode.OTHER_IN, gap) }
+                choice(R.string.cash_count_capital) { onRecord(MoneyFormMode.CAPITAL, gap) }
             }
         }
     }

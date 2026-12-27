@@ -216,10 +216,10 @@ class MaterialStockScreenTest {
     fun tambahBahanTypesTwoBoxesAndPicksTheUnit() {
         start()
         click("Produk")
-        click("Tambah Barang")
+        click("Tambah bahan")
         exists("Satuan")
         assertEquals(2, compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
-        compose.onAllNodes(hasSetTextAction() and hasText("Nama barang"))[0].performTextInput("Gula")
+        compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0].performTextInput("Gula")
         click("Satuan")
         click("kg")
         compose.onAllNodes(hasSetTextAction() and hasText("Harga beli per kg"))[0].performTextInput("15.000")
@@ -234,8 +234,8 @@ class MaterialStockScreenTest {
     fun newMaterialNameErrorAppearsOnBlurAndClearsWhenValid() {
         start()
         click("Produk")
-        click("Tambah Barang")
-        val name = compose.onAllNodes(hasSetTextAction() and hasText("Nama barang"))[0]
+        click("Tambah bahan")
+        val name = compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0]
         name.performClick()
         compose.onAllNodes(hasSetTextAction() and hasText("Harga beli per kg"))[0].performClick()
         exists("Isi namanya dulu.")
@@ -247,8 +247,8 @@ class MaterialStockScreenTest {
     fun savingWithoutCustomUnitFocusesTheMissingField() {
         start()
         click("Produk")
-        click("Tambah Barang")
-        compose.onAllNodes(hasSetTextAction() and hasText("Nama barang"))[0].performTextInput("Gula")
+        click("Tambah bahan")
+        compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0].performTextInput("Gula")
         compose.onNodeWithContentDescription("Tulis satuan sendiri").performClick()
         click("Simpan")
         exists("Isi satuan barangnya dulu.")
@@ -263,8 +263,8 @@ class MaterialStockScreenTest {
     fun customMaterialUnitIsClearlyOfferedAndSaved() {
         start()
         click("Produk")
-        click("Tambah Barang")
-        compose.onAllNodes(hasSetTextAction() and hasText("Nama barang"))[0].performTextInput("Gula")
+        click("Tambah bahan")
+        compose.onAllNodes(hasSetTextAction() and hasText("Nama bahan"))[0].performTextInput("Gula")
         compose.onNodeWithContentDescription("Tulis satuan sendiri").performClick()
         compose.onAllNodes(hasSetTextAction() and hasText("Nama satuan"))[0].performTextInput("karung")
         click("Simpan")

@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mankeu.domain.BookMode
-import com.mankeu.domain.ProfitBasis
 import com.mankeu.importer.FinanceWorkbookImporter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -51,7 +50,6 @@ class ScaleSimulationTest {
             // M1/K1/N1: the three rice-mill files are units of one business.
             val businessName = name.substringBefore('_')
             val businessId = businesses.getOrPut(businessName) { repository.createBusiness(businessName) }
-            repository.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
             val projectId = repository.createProject(businessId, sim.getString("unit"))
             val bytes = assets.open("simulasi/$name.xlsx").readBytes()
 
@@ -67,9 +65,8 @@ class ScaleSimulationTest {
             lateinit var months: List<com.mankeu.domain.MonthlySummary>
             val summaryMs = measureTimeMillis { summary = repository.accountingSummary(book).first() } +
                 measureTimeMillis { months = repository.monthlySummaries(book).first() }
-            val cashFlowMs = measureTimeMillis { repository.cashFlowRecords(book).first() }
             val exportMs = measureTimeMillis { repository.buildProjectExportBundle(projectId) }
-            Log.i(TAG, "$name rows=${sim.getInt("rows")} parse=${parseMs}ms commit=${commitMs}ms summary=${summaryMs}ms cashflow=${cashFlowMs}ms export=${exportMs}ms")
+            Log.i(TAG, "$name rows=${sim.getInt("rows")} parse=${parseMs}ms commit=${commitMs}ms summary=${summaryMs}ms export=${exportMs}ms")
 
             assertEquals("$name rows", sim.getInt("rows"), dao.getEventsForBook(book).size)
             assertEquals("$name closing cash", sim.getLong("closing_cash"), summary.cashBalanceRupiah)
@@ -85,7 +82,6 @@ class ScaleSimulationTest {
             // rows) must import within a minute and every screen query must answer within 2 s.
             assertTrue("$name import took ${parseMs + commitMs} ms", parseMs + commitMs < 60_000)
             assertTrue("$name summary took $summaryMs ms", summaryMs < 2_000)
-            assertTrue("$name cash flow took $cashFlowMs ms", cashFlowMs < 2_000)
         }
     }
 

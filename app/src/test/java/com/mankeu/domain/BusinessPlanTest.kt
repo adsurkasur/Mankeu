@@ -26,16 +26,6 @@ class BusinessPlanTest {
     )
 
     @Test
-    fun `actual break even is unavailable if a sold product has unknown cost`() {
-        val inputs = ActualMonthInputs(month, mapOf("kopi" to BigDecimal.TEN), 100_000, 0, 20_000, 0, 0, hppRupiah = 50_000)
-        val actual = ActualBepCalculator.analyse(listOf(kopi.copy(costKnown = false)), inputs)
-        assertTrue(actual.bepCostIncomplete)
-        assertNull(actual.breakEvenRupiah)
-        assertNull(actual.reached)
-        assertEquals(30_000L, actual.profitRupiah)
-    }
-
-    @Test
     fun `lecturer benchmark - 400 cup, Rp4 juta, RC 1,27, BC 0,27`() {
         val plan = PlanCalculator.analyse(PlanInputs(listOf(month), listOf(kopi), benchmarkFixed))
 
@@ -49,43 +39,6 @@ class BusinessPlanTest {
         assertEquals(BigDecimal("1.27"), plan.revenueCostRatio)
         assertEquals(BigDecimal("0.27"), plan.benefitCostRatio)
         assertTrue(plan.feasible!!)
-    }
-
-    @Test
-    fun `actual month at 700 cups gives the same ratios and no variance when spend matches the recipe`() {
-        val actual = ActualBepCalculator.analyse(
-            listOf(kopi),
-            ActualMonthInputs(month, mapOf("kopi" to BigDecimal("700")), 7_000_000, 0, 2_000_000, 3_500_000, 0, hppRupiah = 3_500_000),
-        )
-
-        assertEquals(4_000_000L, actual.breakEvenRupiah)
-        assertTrue(actual.reached!!)
-        assertEquals(0L, actual.variableVarianceRupiah)
-        assertEquals(BigDecimal("1.27"), actual.revenueCostRatio)
-        assertEquals(BigDecimal("0.27"), actual.benefitCostRatio)
-    }
-
-    @Test
-    fun `overspending on variable costs shows as a positive variance`() {
-        val actual = ActualBepCalculator.analyse(
-            listOf(kopi),
-            ActualMonthInputs(month, mapOf("kopi" to BigDecimal("700")), 7_000_000, 0, 2_000_000, 3_800_000, 0, hppRupiah = 3_500_000),
-        )
-        assertEquals(300_000L, actual.variableVarianceRupiah)
-        // Profit when sold (F2-1): the overspend is a variance, not this month's cost.
-        assertEquals(1_500_000L, actual.profitRupiah)
-    }
-
-    /** Review I-2: variable spend outside HPP categories (transport) is in the break-even base, as in the plan. */
-    @Test
-    fun `transport outside HPP moves the actual break-even so impas means profit zero`() {
-        val actual = ActualBepCalculator.analyse(
-            listOf(kopi),
-            ActualMonthInputs(month, mapOf("kopi" to BigDecimal("500")), 5_000_000, 0, 2_000_000, 2_500_000, 0, hppRupiah = 2_500_000, otherVariableCostRupiah = 500_000),
-        )
-        assertEquals(5_000_000L, actual.breakEvenRupiah)
-        assertTrue(actual.reached!!)
-        assertEquals(0L, actual.profitRupiah)
     }
 
     /** Review I-1: Komparasi compares the plan with Realisasi on the cash basis, per month. */

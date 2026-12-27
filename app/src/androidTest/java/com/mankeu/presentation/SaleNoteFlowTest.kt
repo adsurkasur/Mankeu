@@ -20,6 +20,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.AnnotatedString
@@ -207,7 +208,7 @@ class SaleNoteFlowTest {
         payment.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Error))
         click("+ Tambah detail")
         val discount = compose.onAllNodes(hasText("Diskon", substring = true) and hasSetTextAction())[0]
-        discount.performClick()
+        discount.performScrollTo().performClick() // below the fold: a tap outside the sheet would not move the focus
         payment.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Error))
         click("Simpan")
         payment.assertIsFocused().performTextReplacement("4000")
@@ -276,7 +277,6 @@ class SaleNoteFlowTest {
     fun firstSaleCanBeRecordedWithoutAnyProductAndUnknownCostStaysVisible() {
         runBlocking {
             repository.products(projectId).first().forEach { repository.archiveProduct(it.product.id) }
-            repository.setProfitBasis(businessId, com.mankeu.domain.ProfitBasis.ITEM_COST)
         }
         start()
         click("Catatan")
@@ -296,7 +296,7 @@ class SaleNoteFlowTest {
             assertEquals(50_000L, sale.paid)
             assertTrue(repository.products(projectId).first().isEmpty())
             assertEquals(1, summary.profit.salesWithoutCostCount)
-            assertTrue(summary.profit.profitIncomplete)
+            assertTrue(summary.profit.estimated)
         }
     }
 

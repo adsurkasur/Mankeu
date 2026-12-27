@@ -131,7 +131,8 @@ private fun ArticleRow(article: HelpArticle, onClick: () -> Unit) {
 @Composable
 private fun HelpArticleView(article: HelpArticle, onBack: () -> Unit, onShow: (HelpArticle) -> Unit, onOpen: (HelpArticle?) -> Unit) {
     val steps = stringResource(article.stepsRes).split('\n').map { it.trim() }.filter { it.isNotEmpty() }
-    val image = helpImage(article.show.imageName)
+    val teaches = article.group == HelpGroup.LEARN
+    val image = if (teaches) null else helpImage(article.show.imageName)
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -147,6 +148,10 @@ private fun HelpArticleView(article: HelpArticle, onBack: () -> Unit, onShow: (H
             Text(stringResource(article.titleRes), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
         }
         item { Text(stringResource(article.bodyRes), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (teaches) {
+            item { Lesson(article) }
+            item { Text(stringResource(R.string.learn_remember), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black) }
+        }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 steps.forEachIndexed { index, step ->
@@ -192,7 +197,7 @@ private fun HelpArticleView(article: HelpArticle, onBack: () -> Unit, onShow: (H
                 Text(stringResource(R.string.help_show_in_app), fontWeight = FontWeight.Bold)
             }
         }
-        val related = HelpArticle.entries.filter { it != article && it.show.target == article.show.target }
+        val related = HelpArticle.entries.filter { it != article && if (teaches) it.group == HelpGroup.LEARN else it.show.target == article.show.target }
         if (related.isNotEmpty()) {
             item {
                 Text(stringResource(R.string.help_related), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Black, modifier = Modifier.padding(top = 8.dp))

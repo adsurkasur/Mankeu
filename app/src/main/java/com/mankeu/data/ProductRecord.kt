@@ -7,7 +7,10 @@ import com.mankeu.domain.ProductSpec
 import com.mankeu.domain.ProductStock
 import com.mankeu.domain.RecipeLine
 import com.mankeu.domain.SaleUnit
+import com.mankeu.domain.TradeStep
+import com.mankeu.domain.TradeStepKind
 import com.mankeu.domain.TransactionCalculation
+import com.mankeu.domain.tradeSaleCosts
 import java.math.BigDecimal
 
 /** A product with everything stored about it; [spec] and [stock] are what screens and reports use. */
@@ -31,6 +34,8 @@ data class ProductRecord(
             kind = ItemKind.valueOf(product.kind),
             batchLoss = product.batchLossText.replace(',', '.').toBigDecimal(),
             manualCostRupiah = product.manualCostRupiah,
+            lastPurchaseCost = purchases.maxWithOrNull(compareBy({ it.dateEpochDay }, { it.createdAtEpochMillis }))
+                ?.let { BigDecimal.valueOf(it.amountRupiah).divide(it.quantityText.toBigDecimal(), java.math.MathContext.DECIMAL64) },
             saleUnits = units.sortedBy { it.sortOrder }.map {
                 SaleUnit(it.id, it.name, TransactionCalculation.parseQuantity(it.contentText) ?: BigDecimal.ONE, it.priceRupiah)
             },
@@ -38,6 +43,8 @@ data class ProductRecord(
                 RecipeLine(it.name, it.stockItemId, TransactionCalculation.parseQuantity(it.quantityText), it.amountRupiah)
             },
         )
+
+    val isTraded: Boolean get() = product.kind == ItemKind.TRADED.name && recipe.isEmpty()
 
     /** The first sale unit (DEC-028 §8): the plan's unit and the sale form's default. */
     val mainUnit: ProductUnitEntity? get() = units.minByOrNull { it.sortOrder }
@@ -95,6 +102,17 @@ data class ProductRecord(
             }
         }
 
+    /**
+     * What [base] units would cost if sold on [day] now, by the same history rule that prices the note
+     * once saved (DEC-058); null when no purchase prices them. [except]: lines of the note being edited.
+     */
+    fun tradeCost(base: BigDecimal, day: Long, except: Set<String> = emptySet()): Long? = tradeSaleCosts(
+        purchases.map { TradeStep(it.id, TradeStepKind.BUY, it.dateEpochDay, it.createdAtEpochMillis, quantityOf(it.quantityText), it.amountRupiah) } +
+            movements.filter { it.movementType == ProductMovementType.ADJUSTMENT.name }.map { TradeStep(it.id, TradeStepKind.COUNT, it.dateEpochDay, it.createdAtEpochMillis, it.quantityText.toBigDecimal()) } +
+            sales.filter { it.id !in except }.map { TradeStep(it.id, TradeStepKind.SELL, it.dateEpochDay, it.createdAtEpochMillis, quantityOf(it.quantityText.orEmpty()) * it.content()) } +
+            TradeStep("new", TradeStepKind.SELL, day, Long.MAX_VALUE, base),
+    )["new"]
+
     /** Base units at stores on consignment: sent − sold through notes − returned (DEC-029 §8). */
     val consigned: BigDecimal
         get() {
@@ -103,15 +121,6 @@ data class ProductRecord(
             val returned = movements.filter { it.movementType == ProductMovementType.CONSIGN_RETURN.name }.sumOf { TransactionCalculation.parseQuantity(it.quantityText) ?: BigDecimal.ZERO }
             return sent - sold - returned
         }
-
-    /** Main sale units sold in [month] by note lines, sell-through included (ActualBep, DEC-029 §4). */
-    fun unitsSoldIn(month: java.time.YearMonth): BigDecimal {
-        val main = contentOf(null)
-        return sales.filter { java.time.YearMonth.from(java.time.LocalDate.ofEpochDay(it.dateEpochDay)) == month }
-            .fold(BigDecimal.ZERO) { sum, row ->
-                sum + (TransactionCalculation.parseQuantity(row.quantityText) ?: BigDecimal.ZERO) * row.content().divide(main, java.math.MathContext.DECIMAL64)
-            }
-    }
 
     /** A note line's content snapshot; rows without one (tests, old shapes) read the product's unit. */
     private fun ProductSaleRow.content(): BigDecimal = TransactionCalculation.parseQuantity(contentText) ?: contentOf(unit)

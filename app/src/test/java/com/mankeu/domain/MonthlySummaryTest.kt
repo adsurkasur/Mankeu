@@ -70,18 +70,20 @@ class MonthlySummaryTest {
         assertEquals(inputs.month(oct).profitRupiah, m.profitRupiah)
     }
 
-    @Test fun monthlySummaryIsTheSingleProfitNumberForBothBases() {
-        val inputsForBoth = ProfitInputs(
-            sales = listOf(ProfitSale(d(5), 850_000, 400_000, false)),
-            otherIncome = emptyList(),
-            expenses = listOf(ProfitExpense(d(6), 500_000, includedInHpp = true), ProfitExpense(d(7), 50_000, includedInHpp = false)),
-            assets = emptyList(),
-        )
-        for ((basis, expected) in listOf(ProfitBasis.SIMPLE to 300_000L, ProfitBasis.ITEM_COST to 400_000L)) {
-            val summary = MonthlySummary.of(oct, inputsForBoth.copy(basis = basis), emptyList())
-            assertEquals(expected, summary.profitRupiah)
-            assertEquals(summary.profit.profitRupiah, summary.profitRupiah)
+    /** Laporan "Kenapa beda dengan untung?": the reasons must explain the change in money to the rupiah. */
+    @Test fun everyRupiahBetweenProfitAndMoneyHasAReason() {
+        for (month in listOf(sep, oct, YearMonth.of(2026, 11))) {
+            val m = MonthlySummary.of(month, inputs, postings)
+            assertEquals(
+                month.toString(), m.cashChangeRupiah,
+                m.profitRupiah + m.profit.depreciationRupiah - m.productionVarianceRupiah - m.unpaidSalesRupiah +
+                    m.unpaidPurchasesRupiah - m.assetSpendRupiah + m.capitalInRupiah - m.drawingRupiah,
+            )
         }
+        val october = MonthlySummary.of(oct, inputs, postings)
+        assertEquals(3_380_000L to 200_000L, october.unpaidSalesRupiah to october.unpaidPurchasesRupiah)
+        val september = MonthlySummary.of(sep, inputs, postings)
+        assertEquals(10_000_000L to 3_600_000L, september.capitalInRupiah to september.assetSpendRupiah)
     }
 
     @Test fun balancesAreAtMonthEndAndCapitalIsNotMoneyIn() {

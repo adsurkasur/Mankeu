@@ -73,11 +73,15 @@ fun sanitizeRupiah(raw: String): String =
  */
 private val TRAILING_SEN = Regex("[.,]\\d{1,2}\\D*$")
 
+/** "1.500", "12.500.000": in Indonesian the dot groups thousands. "0.250" is not one of these: a quarter. */
+private val DOTTED_THOUSANDS = Regex("[1-9]\\d*(\\.\\d{3})+")
+
 /**
- * Digits plus at most one decimal separator, normalised to the comma an Indonesian keyboard
- * produces. Callers normalise back to a dot before parsing.
+ * Digits plus at most one decimal separator. A dot followed by three digits is a thousands group and
+ * disappears while typing, so "1.500" bungkus is 1500 and never 1,5. Callers parse both separators.
  */
 fun sanitizeDecimal(raw: String): String {
+    if (DOTTED_THOUSANDS.matches(raw)) return raw.filter(Char::isDigit).take(12)
     val builder = StringBuilder()
     var separatorUsed = false
     raw.forEach { char ->
@@ -85,7 +89,7 @@ fun sanitizeDecimal(raw: String): String {
             char.isDigit() -> builder.append(char)
             (char == ',' || char == '.') && !separatorUsed && builder.isNotEmpty() -> {
                 separatorUsed = true
-                builder.append(',')
+                builder.append(char)
             }
         }
     }

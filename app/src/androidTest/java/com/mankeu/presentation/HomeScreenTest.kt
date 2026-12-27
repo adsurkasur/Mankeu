@@ -155,13 +155,9 @@ class HomeScreenTest {
             assertTrue("$label is not a button", compose.onAllNodes(hasText(label) and hasClickAction()).fetchSemanticsNodes().isNotEmpty())
         }
 
-        // Tap the profit: four lines from the same summary.
-        click("Untung bulan ini")
+        // Under the figure, the two numbers it comes from; the rest is one tap away in Laporan.
         assertBeside("Penjualan", month.salesRupiah.toRupiah())
-        assertBeside("Pemasukan lain", month.otherIncomeRupiah.toRupiah())
-        assertBeside("Modal barang terjual (HPP)", month.hppRupiah.toRupiah())
-        assertBeside("Biaya lain", month.otherCostRupiah.toRupiah())
-        assertBeside("Untung", month.profitRupiah.toRupiah())
+        assertBeside("Modal barang dan biaya", (month.hppRupiah + month.otherCostRupiah).toRupiah())
 
         // Header: business name only, and one labelled Lainnya menu.
         exists("Keripik Bu Sri")
@@ -192,7 +188,7 @@ class HomeScreenTest {
         runBlocking { GoldenData.buSri(repository, database) }
         start()
         click("Rencana usaha")
-        exists("Penjualan minimum agar tidak rugi dihitung otomatis")
+        exists("Penjualan minimal supaya tidak rugi dihitung otomatis")
         assertTrue("one title on the plan page", compose.onAllNodesWithText("Rencana Usaha", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         settle()
@@ -202,19 +198,19 @@ class HomeScreenTest {
     @Test
     fun emptyBusinessShowsThreeFirstSteps() {
         runBlocking { repository.createBusinessWithUnit("Warung Baru", "Umum") }
-        start(waitFor = "Buat produk")
+        start(waitFor = "Tambah yang kamu jual")
         val texts = berandaTexts()
-        listOf("Buat produk", "Catat penjualan", "Lihat untung").forEach { step -> assertTrue("$step missing: $texts", texts.any { it.contains(step) }) }
+        listOf("Tambah yang kamu jual", "Catat penjualan", "Lihat untung").forEach { step -> assertTrue("$step missing: $texts", texts.any { it.contains(step) }) }
         assertTrue("no zero figures before any data: $texts", texts.none { it == "Rp0" || it == "Untung bulan ini" })
         // Every step is a button that leads somewhere (review M-3, M-8).
-        click("Buat produk dan resepnya")
+        click("Tambah yang kamu jual")
         exists("Produk baru")
         back()
         click("Catat penjualan pertama")
         exists("Nota penjualan baru")
         back()
         click("Lihat untung bulan ini")
-        exists("Laporan dan Analisis")
+        exists("Belum ada yang bisa dilaporkan")
     }
 
     /** Review I-2: Lainnya → Kategori / Cadangan returns to Beranda when the dialog closes, and the focus does not stick. */
@@ -230,7 +226,7 @@ class HomeScreenTest {
         absent("Berkas dan Data")
         click("Lainnya")
         click("Cadangan")
-        exists("Cadangan terenkripsi")
+        exists("Simpan cadangan dan pindah HP")
         click("Tutup")
         exists("Untung bulan ini")
         absent("Berkas dan Data")
@@ -277,9 +273,9 @@ class HomeScreenTest {
         start()
         click("Lainnya")
         click("Kategori")
-        exists("Variabel")
-        exists("agar tidak dihitung dua kali")
-        val options = compose.onAllNodes(hasText("Sudah masuk modal barang", substring = true) and hasClickAction())
+        exists("Ikut penjualan")
+        exists("supaya tidak dihitung dua kali")
+        val options = compose.onAllNodes(hasText("Untuk barang atau bahan jualan", substring = true) and hasClickAction())
         options[0].performSemanticsAction(SemanticsActions.OnClick)
         compose.waitUntil(5_000) {
             runBlocking { database.financeDao().getCategories(ids.businessId).single { it.name == "Bahan Baku & Stok" }.includedInHpp.not() }
@@ -295,9 +291,9 @@ class HomeScreenTest {
             val rent = database.financeDao().getCategories(b).single { it.name == "Sewa Tempat" }
             repository.recordEvent(com.mankeu.data.EventDraft(b, p, book, com.mankeu.domain.FinancialEventType.CASH_EXPENSE, 100_000, LocalDate.of(2026, 10, 2), rent.name, rent.name, categoryId = rent.id))
         }
-        start()
+        start(waitFor = "Rugi bulan ini")
         click("Produksi")
-        exists("Buat produk dulu")
+        exists("Buat barang yang diproduksi sendiri")
         exists("Produk baru")
     }
 
@@ -386,7 +382,7 @@ class HomeScreenTest {
         assertTrue("\"$label\" not shown", labels.isNotEmpty())
         labels.forEach { l ->
             val b = l.boundsInRoot
-            val beside = amounts.filter { it.boundsInRoot.center.y in b.top..b.bottom && it.boundsInRoot.left >= b.right - 1 }
+            val beside = amounts.filter { it.boundsInRoot.top < b.bottom && it.boundsInRoot.bottom > b.top && it.boundsInRoot.left >= b.right - 1 }
             val below = amounts.filter { it.boundsInRoot.top >= b.bottom - 1 && it.boundsInRoot.left < b.right && it.boundsInRoot.right > b.left }
             val value = beside.minByOrNull { it.boundsInRoot.left } ?: below.minByOrNull { it.boundsInRoot.top }
             assertEquals("\"$label\"", expected, value?.let(::text))

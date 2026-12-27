@@ -160,11 +160,8 @@ fun ProductsScreen(
 /** "HPP Rp6.000/bungkus · untung Rp2.000" per unit, or why there is no HPP yet; shared with the plan rows. */
 @Composable
 internal fun hppLines(cost: ProductCost, spec: ProductSpec? = null): List<String> = when {
-    !cost.hasRecipe && spec?.manualCostRupiah != null && spec.kind != ItemKind.TRADED -> spec.saleUnits.map { unit ->
-        val hpp = TransactionCalculation.computeTotalRupiah(unit.content, spec.manualCostRupiah)
-        stringResource(R.string.product_hpp_line, hpp.toRupiah(), unit.name, (unit.priceRupiah - hpp).toRupiah())
-    }
-    !cost.hasRecipe -> listOf(stringResource(R.string.product_no_recipe))
+    cost.complete && spec?.kind == ItemKind.SERVICE && cost.hppPerBaseUnitRupiah == 0L -> spec.saleUnits.map { stringResource(R.string.product_service_line, it.priceRupiah.toRupiah(), it.name) }
+    !cost.complete && !cost.hasRecipe -> listOf(stringResource(if (spec?.kind == ItemKind.TRADED) R.string.product_no_purchase else R.string.product_no_recipe))
     !cost.complete -> listOf(stringResource(R.string.product_hpp_incomplete, cost.unpricedLines.joinToString(", ")))
     else -> cost.perSaleUnit.map { stringResource(R.string.product_hpp_line, it.hppRupiah.toRupiah(), it.unit.name, it.profitRupiah.toRupiah()) }
 }
@@ -180,10 +177,11 @@ private fun ProductCard(record: ProductRecord, cost: ProductCost, onOpen: () -> 
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(record.product.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            val manualKnown = !cost.hasRecipe && spec.manualCostRupiah != null && spec.kind != ItemKind.TRADED
+            // Not filled in yet is a to-do, not an error: the sale still counts, the profit just says "perkiraan".
             hppLines(cost, spec).forEach {
-                Text(it, color = if (cost.complete || manualKnown) MaterialTheme.colorScheme.onSurface else semantic.danger)
+                Text(it, color = if (cost.complete) MaterialTheme.colorScheme.onSurface else semantic.warning)
             }
+            if (!record.product.tracksStock) return@Column
             val biggest = spec.saleUnits.filter { it.content > BigDecimal.ONE }.maxByOrNull { it.content }
             // "(0 dus + 0 bungkus)" says nothing: the split only shows once a whole big unit is on hand.
             val split = biggest?.let { unit -> ProductStock.split(stock, unit.content).takeIf { it.first.signum() > 0 }?.let { unit to it } }
@@ -280,7 +278,9 @@ internal fun ProductionSheet(record: ProductRecord, materials: List<StockItem>, 
     ) {
         // − 1 + (audit L10): batches are nearly always 1–3; still typeable, decimals allowed.
         QuantityStepper(
-            value = batches, onValueChange = { batches = it }, label = stringResource(R.string.production_batches),
+            // Without a recipe one batch is one piece: ask for pieces, not for batches.
+            value = batches, onValueChange = { batches = it },
+            label = if (record.recipe.isEmpty() && record.spec.batchYield.compareTo(BigDecimal.ONE) == 0) stringResource(R.string.production_pieces, record.product.unit) else stringResource(R.string.production_batches),
             isError = touched && parsed == null,
             fieldModifier = Modifier.focusRequester(quantityFocus).onFocusChanged { focus ->
                 if (focused && !focus.isFocused) touched = true

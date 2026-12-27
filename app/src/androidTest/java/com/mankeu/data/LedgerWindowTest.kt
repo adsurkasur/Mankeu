@@ -45,7 +45,7 @@ class LedgerWindowTest {
         val manualId = repository.saveSale(project, null, draft)
         val manual = database.financeDao().getSaleLines(manualId).single()
         assertEquals(10000L, manual.hppRupiah); assertTrue(manual.costKnown)
-        db.execSQL("UPDATE products SET manualCostRupiah=NULL WHERE id=?", arrayOf(product))
+        db.execSQL("UPDATE products SET kind='MADE', manualCostRupiah=NULL WHERE id=?", arrayOf(product))
         val unknownId = repository.saveSale(project, null, draft)
         val unknown = database.financeDao().getSaleLines(unknownId).single()
         assertEquals(0L, unknown.hppRupiah); assertFalse(unknown.costKnown)
@@ -58,19 +58,16 @@ class LedgerWindowTest {
         assertEquals("25", row.contentText); assertEquals("TRANSFER", row.payMethod)
     }
 
-    @Test fun editingMixedFreeLineOrUnknownCostIsRefusedWithoutLosingData() = runBlocking {
+    @Test fun editingANoteKeepsItsFreeLineAndNeverInventsACost() = runBlocking {
         val (id, draft) = sale(date)
-        val db = database.openHelper.writableDatabase
-        db.execSQL("INSERT INTO sale_lines (id,saleId,productId,unitName,contentText,quantityText,unitPriceRupiah,totalRupiah,hppRupiah,sortOrder,name,costKnown) VALUES ('free',?,NULL,'','1','1',1000,1000,0,1,'Jasa',0)", arrayOf(id))
-        val before = database.financeDao().getSaleLines(id)
-        val refused = runCatching { repository.saveSale(project, id, draft.copy(notes = "ubah")) }.exceptionOrNull()
-        assertTrue(refused is IllegalArgumentException)
-        assertEquals(before, database.financeDao().getSaleLines(id))
-        db.execSQL("DELETE FROM sale_lines WHERE id='free'")
-        db.execSQL("UPDATE sale_lines SET costKnown=0 WHERE saleId=?", arrayOf(id))
-        val unknown = database.financeDao().getSaleLines(id)
-        repository.saveSale(project, id, draft.copy(notes = "ubah"))
-        assertEquals(unknown, database.financeDao().getSaleLines(id))
+        val withService = draft.copy(lines = draft.lines + SaleLineDraft(null, "", "1", 1000, name = "Jasa"))
+        repository.saveSale(project, id, withService)
+        database.openHelper.writableDatabase.execSQL("UPDATE sale_lines SET costKnown=0 WHERE saleId=?", arrayOf(id))
+        fun rows() = runBlocking { database.financeDao().getSaleLines(id).map { listOf(it.productId, it.name, it.quantityText, it.totalRupiah, it.hppRupiah, it.costKnown) } }
+        val before = rows()
+        assertEquals(2, before.size)
+        repository.saveSale(project, id, withService.copy(notes = "ubah"))
+        assertEquals(before, rows())
     }
     private lateinit var database: AppDatabase
     private lateinit var repository: FinanceRepository

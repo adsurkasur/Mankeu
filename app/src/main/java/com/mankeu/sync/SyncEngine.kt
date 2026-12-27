@@ -10,6 +10,7 @@ import com.mankeu.backup.BackupTable
 import com.mankeu.backup.BackupValue
 import com.mankeu.backup.PortableBackup
 import com.mankeu.data.AppDatabase
+import com.mankeu.data.recostTrade
 
 /**
  * The local half of multi-device sync (DEC-013): turns the trigger-filled outbox into a change set,
@@ -42,8 +43,6 @@ class SyncEngine(private val database: AppDatabase) {
     /** Starts change capture; the first push after this carries every row (a full snapshot). */
     suspend fun enable() = database.withTransaction {
         dao.setMeta(SyncSchema.SYNC_ENABLED, "1")
-        // Concurrent devices can introduce older trade movements; avoid presenting a local-only average as certain.
-        SyncSchema.invalidateTradeSaleCosts(database.openHelper.writableDatabase)
         dao.setMeta(SyncSchema.REQUIRES_FULL_SNAPSHOT, "1")
     }
 
@@ -176,6 +175,9 @@ class SyncEngine(private val database: AppDatabase) {
             eachChange(AppDatabase.DATA_TABLES.asReversed() - PRODUCT_CHILDREN.toSet(), DELETE) { table, id, _ ->
                 db.delete(table, "id = ?", arrayOf(id))
             }
+            // Purchases and sales of both phones now stand in one history (DEC-059). Not captured: the
+            // other phone holds the same rows and works out the same cost itself.
+            database.financeDao().run { getTradedProductIds().forEach { recostTrade(it) } }
         }
         ApplyResult(applied - merged, older, rejected, merged)
     }

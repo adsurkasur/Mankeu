@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mankeu.domain.BookMode
-import com.mankeu.domain.ProfitBasis
 import com.mankeu.domain.CategoryRole
 import com.mankeu.domain.FinancialEventType
 import com.mankeu.domain.ProductCosting
@@ -50,7 +49,6 @@ class ImportCommitTest {
             .allowMainThreadQueries().build()
         repository = FinanceRepository(database)
         businessId = repository.createBusiness("Kedai Kopi")
-        repository.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         projectId = repository.createProject(businessId, "Gerai Utama")
     }
 
@@ -69,7 +67,6 @@ class ImportCommitTest {
         val preview = FinanceWorkbookImporter().preview("catatan.xlsx", workbook.bytes)
         assertTrue(preview.errors.toString(), preview.canCommit)
         val (targetBusiness, targetProject) = repository.createBusinessWithUnit("Tujuan", "Utama")
-        repository.setProfitBasis(targetBusiness, ProfitBasis.ITEM_COST)
         val review = repository.reviewImport(targetBusiness, targetProject, preview)
         assertTrue(review.conflicts.toString(), review.conflicts.isEmpty())
         assertEquals(listOf("Bu Sari"), review.newContactNames)
@@ -90,18 +87,29 @@ class ImportCommitTest {
         assertEquals(0L, repository.accountingSummary(book).first().cashBalanceRupiah)
     }
 
+    /** A shop that buys and resells: stock, money and the cost of what was sold are the same after Excel (DEC-059). */
     @Test
-    fun importWarnsAndBlocksWhenProfitBasisDiffers() = runBlocking {
-        val id = repository.saveProduct(projectId, null, ProductDraft("Kopi", "cup", "1", listOf(SaleUnitDraft(name = "cup", contentText = "1", priceRupiah = 10000)), emptyList()))
-        repository.saveSale(projectId, null, SaleDraft(null, DAY, null, 0, "", listOf(SaleLineDraft(id, "cup", "1", 10000)), 10000))
-        val preview = FinanceWorkbookImporter().preview("nota.xlsx", repository.exportProjectWorkbook(projectId))
-        val (targetBusiness, targetProject) = repository.createBusinessWithUnit("Tujuan basis", "Utama")
-        assertTrue(repository.reviewImport(targetBusiness, targetProject, preview).conflicts.any { it.contains("cara hitung untung", ignoreCase = true) })
-        assertTrue(runCatching { repository.commitImport(targetBusiness, targetProject, preview) }.isFailure)
-        repository.setProfitBasis(targetBusiness, ProfitBasis.ITEM_COST)
-        assertTrue(repository.reviewImport(targetBusiness, targetProject, preview).conflicts.isEmpty())
+    fun boughtGoodsRoundTripWithStockCostAndMoney() = runBlocking {
+        val water = repository.saveProduct(projectId, null, ProductDraft("Air", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 8_000)), emptyList(), kind = com.mankeu.domain.ItemKind.TRADED))
+        repository.recordTradePurchase(water, java.math.BigDecimal("24"), 120_000, DAY)
+        repository.saveSale(projectId, null, SaleDraft(null, DAY.plusDays(1), null, 0, "", listOf(SaleLineDraft(water, "botol", "4", 8_000)), 32_000))
+        suspend fun state(project: String): List<Any?> {
+            val book = repository.books(project).first().single { it.mode == BookMode.REALIZATION.name }.id
+            val month = repository.monthlySummary(book, java.time.YearMonth.from(DAY)).first()
+            val product = repository.products(project).first().single()
+            return listOf(product.product.name, product.product.kind, product.stock.toInt(), repository.sales(project).first().single().hpp, month.profitRupiah, month.cashOnHandRupiah, month.profit.estimated)
+        }
+        assertEquals(listOf("Air", "TRADED", 20, 20_000L, 12_000L, -88_000L, false), state(projectId))
+        val preview = FinanceWorkbookImporter().preview("warung.xlsx", repository.exportProjectWorkbook(projectId))
+        assertTrue(preview.errors.toString(), preview.canCommit)
+        val (targetBusiness, targetProject) = repository.createBusinessWithUnit("Tujuan dagang", "Utama")
         repository.commitImport(targetBusiness, targetProject, preview)
-        assertEquals(1, repository.sales(targetProject).first().size)
+        assertEquals(state(projectId), state(targetProject))
+        // The imported purchase is a real one: a cheaper correction changes the cost of the sale.
+        val book = repository.books(targetProject).first().single { it.mode == BookMode.REALIZATION.name }.id
+        val purchase = dao.getEventsForBook(book).single { it.type == com.mankeu.domain.FinancialEventType.CASH_EXPENSE.name }.id
+        repository.updateTradePurchase(purchase, java.math.BigDecimal("24"), 96_000, DAY)
+        assertEquals(16_000L, repository.sales(targetProject).first().single().hpp)
     }
 
     @Test
@@ -198,7 +206,7 @@ class ImportCommitTest {
         )
 
         assertEquals(
-            listOf("Transaksi!A2: produk \"Teh\" tidak ada di unit usaha ini maupun di lembar Produk."),
+            listOf("Transaksi!A2: produk \"Teh\" tidak ada di cabang ini maupun di lembar Produk."),
             repository.reviewImport(businessId, projectId, orphan).conflicts,
         )
     }

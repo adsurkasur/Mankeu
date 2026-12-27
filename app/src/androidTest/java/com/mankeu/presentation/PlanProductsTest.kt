@@ -57,18 +57,6 @@ class PlanProductsTest {
     }
 
     @Test
-    fun actualBreakEvenWarnsAboutMissingCurrentCostWithoutHidingActualProfit() {
-        val record = ProductRecord(ProductEntity("k", "p", "Keripik", "bungkus", batchYieldText = "1", createdAtEpochMillis = 0), listOf(ProductUnitEntity("ku", "k", "bungkus", "1", 8_000)), emptyList())
-        val products = com.mankeu.data.PlanAssembly.products(listOf(record), emptyMap())
-        val input = com.mankeu.domain.ActualMonthInputs(java.time.YearMonth.now(), mapOf("k" to java.math.BigDecimal.TEN), 80_000, 0, 10_000, 0, 0, hppRupiah = 40_000)
-        val actual = com.mankeu.domain.ActualBepCalculator.analyse(products, input)
-        compose.setContent { MankeuTheme { com.mankeu.presentation.components.ActualMonthCard(actual, listOf(record), null) } }
-        val warning = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(com.mankeu.R.string.actual_bep_cost_incomplete)
-        assertTrue(compose.onAllNodesWithText(warning, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-        assertTrue(compose.onAllNodesWithText("Rp30.000", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
-    }
-
-    @Test
     fun knownManualCostAppearsInPlanRow() {
         val record = ProductRecord(ProductEntity("k", "p", "Keripik", "bungkus", batchYieldText = "1", manualCostRupiah = 3_000, createdAtEpochMillis = 0), listOf(ProductUnitEntity("ku", "k", "paket", "2", 8_000)), emptyList())
         val project = ProjectEntity("p", "b", "Utama", isGeneral = true, createdAtEpochMillis = 0)

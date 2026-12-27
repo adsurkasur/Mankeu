@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfDocument
 import com.mankeu.data.FinancialEventEntity
 import com.mankeu.domain.BookMode
 import com.mankeu.domain.FinancialEventType
+import com.mankeu.domain.MonthlySummary
 import java.io.ByteArrayOutputStream
 import java.text.NumberFormat
 import java.time.Instant
@@ -24,59 +25,10 @@ class FinancePdfExporter {
         val document = PdfDocument()
         val report = PdfReport(document)
         try {
-            report.title("Mankeu", "Laporan keuangan UMKM")
-            report.keyValue("Usaha", bundle.business.name)
-            report.keyValue("Unit usaha", bundle.project.name)
-            report.keyValue("Mata uang", bundle.business.currency)
-            report.keyValue("Dibuat", formatInstant(bundle.generatedAtEpochMillis))
-            report.paragraph(
-                "Laporan ini dibuat sepenuhnya dari data lokal dan posting debit/kredit aplikasi. " +
-                    "Tidak ada analisis AI atau pengiriman data ke layanan jaringan.",
-            )
+            report.title(bundle.business.name, "Laporan keuangan - ${bundle.project.name}")
+            report.muted("Dibuat ${formatInstant(bundle.generatedAtEpochMillis)} dari catatan di aplikasi Mankeu.")
 
-            bundle.books.sortedBy { it.book.mode }.forEach { book ->
-                val mode = BookMode.valueOf(book.book.mode)
-                report.section(if (mode == BookMode.PROJECTION) "Proyeksi" else "Realisasi", followingHeight = 300f)
-                report.subsection("Ringkasan")
-                val month = book.month
-                if (mode == BookMode.PROJECTION && bundle.plan?.costIncomplete == true) {
-                    report.paragraph("Kelayakan rencana belum dapat dihitung karena modal barang belum lengkap.")
-                } else if (month == null) {
-                    report.keyValue("Kas", money(book.summary.cashBalanceRupiah))
-                    report.keyValue("Pendapatan", money(book.summary.operatingIncomeRupiah))
-                    report.keyValue("Beban", money(book.summary.operatingExpenseRupiah))
-                    report.keyValue("Laba / rugi", money(book.summary.profitRupiah))
-                } else {
-                    // Realisasi: the month exactly as Beranda and Laporan show it (U2, P7); no all-months profit.
-                    report.keyValue("Bulan", month.monthLabel())
-                    month.reportLines().forEach { (label, value) -> report.keyValue(label, money(value)) }
-                    if (month.profit.profitIncomplete) report.paragraph(month.profit.incompleteWarning())
-                }
-                if (mode != BookMode.PROJECTION || bundle.plan?.costIncomplete != true) {
-                    report.keyValue("Arus kas operasi", money(book.summary.operatingCashFlowRupiah))
-                    report.keyValue("Arus kas investasi", money(book.summary.investingCashFlowRupiah))
-                    report.keyValue("Arus kas pendanaan", money(book.summary.financingCashFlowRupiah))
-                }
-
-                report.subsection("Anggaran (${book.budgets.count { !it.archived }} item aktif)")
-                val categoryNames = bundle.categories.associate { it.id to it.name }
-                book.budgets.filterNot { it.archived }.forEach { item ->
-                    val quantity = listOfNotNull(item.quantityText, item.unit).joinToString(" ").ifBlank { null }
-                    val details = listOfNotNull(categoryNames[item.categoryId], quantity).joinToString(" - ")
-                    report.listItem(item.name, details, money(item.plannedTotalRupiah))
-                }
-                if (book.budgets.none { !it.archived }) report.muted("Belum ada item anggaran aktif.")
-
-                report.subsection("Transaksi (${book.events.size})")
-                book.events.sortedWith(compareBy<FinancialEventEntity> { it.dateEpochDay }.thenBy { it.createdAtEpochMillis }).forEach { event ->
-                    val details = buildList {
-                        add(LocalDate.ofEpochDay(event.dateEpochDay).format(DATE))
-                        add(eventTypeLabel(event.type))
-                    }.joinToString(" - ")
-                    report.listItem(event.description, details, money(event.amountRupiah))
-                }
-                if (book.events.isEmpty()) report.muted("Belum ada transaksi.")
-            }
+            bundle.books.firstOrNull { it.book.mode == BookMode.REALIZATION.name }?.let { book -> realization(report, book) }
 
             bundle.plan?.let { plan ->
                 report.section("Rencana Usaha & Titik Impas (BEP)", followingHeight = 190f)
@@ -85,7 +37,7 @@ class FinancePdfExporter {
                     return@let
                 }
                 report.paragraph(
-                    "Dihitung dari produk, resep biaya variabel, dan rencana biaya tetap unit usaha ini, per bulan, " +
+                    "Dihitung dari produk, resep biaya variabel, dan rencana biaya tetap cabang ini, per bulan, " +
                         "untuk periode ${plan.months.first()} s.d. ${plan.months.last()} (${plan.months.size} bulan).",
                 )
                 report.subsection("Biaya tetap per bulan (FC)")
@@ -120,14 +72,6 @@ class FinancePdfExporter {
                 report.keyValue("Modal yang masih kurang", money(plan.capitalShortfallRupiah))
             }
 
-            report.section("Jejak data")
-            report.keyValue("Batch impor", bundle.importBatches.size.toString())
-            report.keyValue("Notifikasi impor", bundle.notices.size.toString())
-            report.keyValue("Rekaman provenance", bundle.provenance.size.toString())
-            report.paragraph(
-                "Untuk audit rinci, pemindahan data, dan impor ulang tanpa kehilangan makna, gunakan ekspor Excel. " +
-                    "Untuk pemulihan seluruh aplikasi, gunakan cadangan .aabk terenkripsi.",
-            )
             report.finish()
             return ByteArrayOutputStream().use { output ->
                 document.writeTo(output)
@@ -136,6 +80,49 @@ class FinancePdfExporter {
         } finally {
             document.close()
         }
+    }
+
+    /**
+     * What a lender or a cooperative asks for first, on the first page: this month's profit, where the money came
+     * from and went (the "sumber dan penggunaan dana" report of the BI/IAI guideline for sole owners, the owner's
+     * own money apart from the business's), what is still unpaid, and the last months. The records follow.
+     */
+    private fun realization(report: PdfReport, book: FinanceExportBook) {
+        val current = book.month ?: return
+        val months = book.months.filter { it.month <= current.month }
+        // This month first; last month too, since early in a month that is the one a lender wants to see.
+        (listOf(current) + months.dropLast(1).takeLast(1)).forEach { statement(report, it, book.events) }
+
+        if (months.size > 1) {
+            report.section("Bulan ke bulan", followingHeight = 60f)
+            report.columns(listOf("Bulan", "Penjualan", "Untung / rugi", "Uang di akhir bulan"), heading = true)
+            months.takeLast(12).forEach { report.columns(listOf(it.monthLabel(), money(it.salesRupiah), money(it.profitRupiah), money(it.cashOnHandRupiah))) }
+        }
+
+        report.section("Catatan uang masuk dan keluar (${book.events.size})", followingHeight = 40f)
+        book.events.sortedWith(compareBy<FinancialEventEntity> { it.dateEpochDay }.thenBy { it.createdAtEpochMillis }).forEach { event ->
+            val details = "${LocalDate.ofEpochDay(event.dateEpochDay).format(DATE)} - ${eventTypeLabel(event.type)}"
+            report.listItem(event.description, details, money(event.amountRupiah))
+        }
+        if (book.events.isEmpty()) report.muted("Belum ada catatan.")
+    }
+
+    private fun statement(report: PdfReport, month: MonthlySummary, events: List<FinancialEventEntity>) {
+        report.section("${if (month.profitRupiah < 0) "Rugi" else "Untung"} ${month.monthLabel()}", followingHeight = 120f)
+        report.keyValue("Penjualan", money(month.salesRupiah))
+        if (month.otherIncomeRupiah != 0L) report.keyValue("Pemasukan lain", money(month.otherIncomeRupiah))
+        report.keyValue("Modal barang yang terjual (HPP)", money(-month.hppRupiah))
+        report.keyValue("Biaya lain, termasuk penyusutan alat", money(-month.otherCostRupiah))
+        report.total(if (month.profitRupiah < 0) "Rugi" else "Untung", money(kotlin.math.abs(month.profitRupiah)))
+        month.profit.estimateNote()?.let { report.paragraph(it) }
+
+        report.section("Uang masuk dan keluar ${month.monthLabel()}", followingHeight = 120f)
+        month.fundRows(events).forEach { (label, value) ->
+            if (value == null) report.subsection(label) else report.keyValue(label, money(value))
+        }
+        report.total("Uang di akhir bulan", money(month.cashOnHandRupiah))
+        if (month.receivableRupiah != 0L) report.keyValue("Belum dibayar pelanggan", money(month.receivableRupiah))
+        if (month.payableRupiah != 0L) report.keyValue("Utang ke pemasok", money(month.payableRupiah))
     }
 
     private class PdfReport(private val document: PdfDocument) {
@@ -184,6 +171,25 @@ class FinancePdfExporter {
             y += 17f
         }
 
+        fun total(label: String, value: String) {
+            ensurePage(26f)
+            requireNotNull(page).canvas.drawRect(LEFT, y - 11f, PAGE_WIDTH - RIGHT, y - 10.4f, Paint().apply { color = MUTED })
+            y += 4f
+            requireNotNull(page).canvas.drawText(label, LEFT, y, bold)
+            requireNotNull(page).canvas.drawText(value, PAGE_WIDTH - RIGHT, y, Paint(bold).apply { textAlign = Paint.Align.RIGHT })
+            y += 19f
+        }
+
+        /** A table row: the first cell on the left, the others right-aligned in equal columns. */
+        fun columns(cells: List<String>, heading: Boolean = false) {
+            ensurePage(18f)
+            val paint = if (heading) Paint(bold).apply { color = MUTED } else body
+            val right = Paint(paint).apply { textAlign = Paint.Align.RIGHT }
+            requireNotNull(page).canvas.drawText(cells.first(), LEFT, y, paint)
+            cells.drop(1).forEachIndexed { i, cell -> requireNotNull(page).canvas.drawText(cell, LEFT + CONTENT_WIDTH * (i + 2) / cells.size, y, right) }
+            y += 16f
+        }
+
         fun listItem(primary: String, details: String?, amount: String) {
             val primaryLines = wrap(primary, bold, CONTENT_WIDTH - 110f)
             val detailsLines = details?.let { wrap(it, mutedPaint, CONTENT_WIDTH - 110f) }.orEmpty()
@@ -230,7 +236,7 @@ class FinancePdfExporter {
         private fun finishPage() {
             val current = page ?: return
             val footer = Paint(mutedPaint).apply { textAlign = Paint.Align.RIGHT; textSize = 8f }
-            current.canvas.drawText("Halaman $pageNumber | laporan lokal", PAGE_WIDTH - RIGHT, PAGE_HEIGHT - 20f, footer)
+            current.canvas.drawText("Halaman $pageNumber", PAGE_WIDTH - RIGHT, PAGE_HEIGHT - 20f, footer)
             document.finishPage(current)
             page = null
         }
@@ -278,13 +284,33 @@ class FinancePdfExporter {
 
         private fun eventTypeLabel(raw: String): String = runCatching { FinancialEventType.valueOf(raw) }.getOrNull()?.let { type ->
             when (type) {
-                FinancialEventType.CASH_INCOME -> "Pendapatan tunai"
-                FinancialEventType.CASH_EXPENSE -> "Pengeluaran tunai"
+                FinancialEventType.CASH_INCOME -> "Uang masuk"
+                FinancialEventType.CASH_EXPENSE -> "Uang keluar"
                 FinancialEventType.OWNER_CAPITAL -> "Modal pemilik"
-                FinancialEventType.OWNER_DRAWING -> "Pengambilan pemilik"
-                FinancialEventType.ASSET_PURCHASE_CASH -> "Pembelian aset tunai"
-                FinancialEventType.CREDIT_PURCHASE -> "Pembelian kredit (utang usaha)"
+                FinancialEventType.OWNER_DRAWING -> "Diambil untuk pribadi"
+                FinancialEventType.ASSET_PURCHASE_CASH -> "Beli alat"
+                FinancialEventType.CREDIT_PURCHASE -> "Belanja belum dibayar"
             }
         } ?: raw.replace('_', ' ').lowercase().replaceFirstChar(Char::uppercase)
     }
+}
+
+/**
+ * One month's money by where it came from and what it was for; a null amount is a heading. The amounts, with the
+ * opening balance, add up to the closing balance (FundRowsTest).
+ */
+internal fun MonthlySummary.fundRows(events: List<FinancialEventEntity>): List<Pair<String, Long?>> = buildList {
+    add("Uang di awal bulan" to cashOnHandRupiah - cashChangeRupiah)
+    add("Masuk" to null)
+    add("Dari penjualan" to moneyInRupiah - otherIncomeRupiah)
+    if (otherIncomeRupiah != 0L) add("Dari pemasukan lain" to otherIncomeRupiah)
+    if (capitalInRupiah != 0L) add("Dari pemilik (tambahan modal)" to capitalInRupiah)
+    add("Keluar" to null)
+    val spent = events.filter { it.type == FinancialEventType.CASH_EXPENSE.name && java.time.YearMonth.from(LocalDate.ofEpochDay(it.dateEpochDay)) == month }
+        .groupBy { it.category.ifBlank { "Lain-lain" } }.map { (category, rows) -> category to rows.sumOf { it.amountRupiah } }.sortedByDescending { it.second }
+    spent.forEach { (category, amount) -> add(category to -amount) }
+    // Whatever the business paid that is not one of those records keeps the sum whole.
+    (moneyOutRupiah - spent.sumOf { it.second }).takeIf { it != 0L }?.let { add("Pengeluaran usaha lainnya" to -it) }
+    if (assetSpendRupiah != 0L) add("Beli alat" to -assetSpendRupiah)
+    if (drawingRupiah != 0L) add("Untuk pemilik (pribadi)" to -drawingRupiah)
 }

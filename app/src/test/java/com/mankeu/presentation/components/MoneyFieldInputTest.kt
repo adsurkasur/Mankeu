@@ -74,4 +74,17 @@ class MoneyFieldInputTest {
             "1.250" to "1250",
         ).forEach { (raw, clean) -> assertEquals(raw, clean, sanitizeRupiah(raw)) }
     }
+
+    /** L13: "1.500 bungkus" used to be saved as one and a half. Typed key by key, as a phone sends it. */
+    @Test
+    fun aDotGroupsThousandsInAQuantityAndACommaStaysDecimal() {
+        fun typed(keys: String) = keys.fold("") { field, key -> sanitizeDecimal(field + key) }
+        listOf(
+            "1.500" to "1500", "12.500" to "12500", "1.500.000" to "1500000",
+            "1,5" to "1,5", "1.5" to "1.5", "0.250" to "0.250", "0,25" to "0,25", "1,500" to "1,500", "24" to "24", ",5" to "5", "1,2,3" to "1,23",
+        ).forEach { (keys, field) ->
+            assertEquals(keys, field, typed(keys))
+            assertEquals("pasted $keys", field, sanitizeDecimal(keys))
+        }
+    }
 }

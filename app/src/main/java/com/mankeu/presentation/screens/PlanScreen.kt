@@ -143,7 +143,10 @@ fun PlanScreen(
                 }
             }
         }
-        state.plan?.let { plan -> item(key = "plan_feasibility") { PlanFeasibilityCard(plan) } }
+        state.plan?.let { plan ->
+            item(key = "plan_feasibility") { PlanFeasibilityCard(plan) }
+            if (!plan.costIncomplete && state.monthlySummaries.isNotEmpty()) item(key = "plan_comparison") { PlanVersusRecords(state, plan.months.size) }
+        }
 
         item(key = "plan_products") {
             PlanSectionCard(
@@ -166,7 +169,7 @@ fun PlanScreen(
                         economics,
                         stringResource(R.string.plan_product_sell_from_value, row.product.sellFromMonth).takeIf { row.product.sellFromMonth > 1 },
                         // hppLines has one line per sale unit when complete; only an incomplete HPP asks for its single warning line.
-                        if (planProduct?.costKnown != true) hppLines(cost).first() else null,
+                        if (planProduct?.costKnown != true) hppLines(cost, row.spec).first() else null,
                     )
                     PlanRow(title = row.product.name, subtitle = parts.joinToString(" · "), onClick = { onOpenProduct(row.product.id) })
                 }
@@ -208,6 +211,24 @@ fun PlanScreen(
             onDismiss = { editor = null },
             onSave = { start, end -> onSetPeriod(start, end); editor = null },
         )
+    }
+}
+
+/** Plan against the records as averages per month, both in cash ([com.mankeu.domain.PlanComparison]). */
+@Composable
+private fun PlanVersusRecords(state: AppUiState, planMonths: Int) {
+    val rows = com.mankeu.domain.PlanComparison.perMonth(
+        state.projectionSummary, planMonths,
+        state.monthlySummaries.sumOf { it.moneyInRupiah }, state.monthlySummaries.sumOf { it.moneyOutRupiah }, state.realizationMonths,
+    )
+    ReportCard(stringResource(R.string.reports_comparison_title)) {
+        Text(
+            stringResource(R.string.reports_comparison_note, planMonths, state.realizationMonths),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        com.mankeu.presentation.components.ComparisonRow(stringResource(R.string.reports_money_in), rows.planIncome, rows.actualIncome)
+        com.mankeu.presentation.components.ComparisonRow(stringResource(R.string.reports_money_out), rows.planExpense, rows.actualExpense, higherIsBetter = false)
+        com.mankeu.presentation.components.ComparisonRow(stringResource(R.string.reports_profit_loss), rows.planProfit, rows.actualProfit)
     }
 }
 

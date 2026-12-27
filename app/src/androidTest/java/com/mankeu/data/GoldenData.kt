@@ -4,7 +4,6 @@ import com.mankeu.domain.BookMode
 import com.mankeu.domain.CategoryRole
 import com.mankeu.domain.CostNature
 import com.mankeu.domain.FinancialEventType
-import com.mankeu.domain.ProfitBasis
 import kotlinx.coroutines.flow.first
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -15,7 +14,6 @@ object GoldenData {
 
     private suspend fun unit(repo: FinanceRepository, name: String, recipeRupiah: Long): Ids {
         val (b, p) = repo.createBusinessWithUnit(name, "Umum")
-        repo.setProfitBasis(b, ProfitBasis.ITEM_COST)
         val book = repo.books(p).first().single { it.mode == BookMode.REALIZATION.name }.id
         // HPP Rp6.000 a bungkus at Rp2,4 jt per batch of 400; a dus holds 40.
         val keripik = repo.saveProduct(p, null, ProductDraft(
@@ -50,9 +48,7 @@ object GoldenData {
         event(repo, ids, FinancialEventType.ASSET_PURCHASE_CASH, 3_600_000, LocalDate.of(2026, 9, 10), role(CategoryRole.ASSET), life = 36)
         val notaA = repo.saveSale(ids.projectId, null, SaleDraft(toko, day, null, 100_000, "", listOf(SaleLineDraft(ids.keripik, "bungkus", "500", 7_600)), 0))
         repo.recordSalePayment(notaA, 2_000_000, day.plusDays(1))
-        val titip = repo.sendConsignment(ids.projectId, toko, day, listOf(ConsignmentLineDraft(ids.keripik, "dus", "6", 280_000)))
-        val line = repo.consignments(ids.projectId).first().single().lines.single().line.id
-        repo.reportConsignmentSold(titip, listOf(line to "6"), LocalDate.of(2026, 10, 12), 0)
+        repo.saveSale(ids.projectId, null, SaleDraft(toko, LocalDate.of(2026, 10, 12), null, 0, "", listOf(SaleLineDraft(ids.keripik, "dus", "6", 280_000)), 0))
         event(repo, ids, FinancialEventType.CASH_INCOME, 50_000, LocalDate.of(2026, 10, 8), role(CategoryRole.REVENUE))
         event(repo, ids, FinancialEventType.CASH_EXPENSE, 4_900_000, LocalDate.of(2026, 10, 3), categories.single { it.name == "Bahan Baku & Stok" })
         val tempo = event(repo, ids, FinancialEventType.CREDIT_PURCHASE, 300_000, LocalDate.of(2026, 10, 4), kemasan, contact = pemasok)

@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mankeu.domain.BookMode
-import com.mankeu.domain.ProfitBasis
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -76,29 +75,22 @@ class FreeLineSaleTest {
         assertTrue(repo.exportProjectWorkbook(projectId).isNotEmpty())
     }
 
-    @Test fun businessProfitBasisIsReadByTheSingleMonthlySummary() = runBlocking {
-        assertEquals(ProfitBasis.SIMPLE, repo.profitInputs(bookId).first().basis)
+    @Test fun aSaleWithoutKnownCostIsMarkedAsAnEstimate() = runBlocking {
         val saleId = repo.saveSale(projectId, null, SaleDraft(
             contactId = buyerId, date = day, dueDate = null, discountRupiah = 0, notes = "",
             lines = listOf(SaleLineDraft(productId, "botol", "1", 55_000)), paidNowRupiah = 55_000,
         ))
-        val simple = repo.monthlySummary(bookId, YearMonth.from(day)).first()
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
-        val itemCost = repo.monthlySummary(bookId, YearMonth.from(day)).first()
-        assertEquals(ProfitBasis.SIMPLE, simple.profit.basis)
-        assertEquals(ProfitBasis.ITEM_COST, itemCost.profit.basis)
-        assertEquals(55_000L, simple.profitRupiah)
-        assertEquals(50_000L, itemCost.profitRupiah)
-        assertEquals(0L, simple.hppRupiah)
-        assertEquals(5_000L, itemCost.hppRupiah)
+        val known = repo.monthlySummary(bookId, YearMonth.from(day)).first()
+        assertEquals(listOf(5_000L, 50_000L), listOf(known.hppRupiah, known.profitRupiah))
+        assertEquals(false, known.profit.estimated)
         db.openHelper.writableDatabase.execSQL("UPDATE sale_lines SET costKnown = 0, hppRupiah = 0 WHERE saleId = ?", arrayOf(saleId))
         val unknown = repo.monthlySummary(bookId, YearMonth.from(day)).first()
         assertEquals(1, unknown.salesWithoutCostCount)
         assertEquals(55_000L, unknown.salesWithoutCostRupiah)
+        assertTrue(unknown.profit.estimated)
     }
 
     @Test fun freeAndProductLinesShareOneNoteAndOnlyProductCarriesCost() = runBlocking {
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         val saleId = repo.saveSale(projectId, null, SaleDraft(
             contactId = buyerId,
             date = day,
@@ -122,7 +114,6 @@ class FreeLineSaleTest {
     }
 
     @Test fun tradedSaleSnapshotsWeightedAverageAndProfit() = runBlocking {
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         val id = repo.saveProduct(projectId, null, ProductDraft("Air", "botol", "1", listOf(SaleUnitDraft(name = "botol", contentText = "1", priceRupiah = 20_000)), emptyList(), kind = com.mankeu.domain.ItemKind.TRADED))
         val firstPurchase = repo.recordTradePurchase(id, BigDecimal("10"), 100_000, day.minusDays(2))
         repo.recordTradePurchase(id, BigDecimal("10"), 200_000, day.minusDays(1))
@@ -137,9 +128,9 @@ class FreeLineSaleTest {
         assertEquals(100_000L, repo.sales(projectId).first().single { it.sale.id == saleId }.hpp)
         com.mankeu.sync.SyncEngine(db).enable()
         val afterSyncEnabled = repo.sales(projectId).first().single { it.sale.id == saleId }
-        assertEquals(false, afterSyncEnabled.lines.single().costKnown)
+        assertEquals(true, afterSyncEnabled.lines.single().costKnown)
         assertEquals(100_000L, afterSyncEnabled.hpp)
-        assertTrue(repo.monthlySummary(bookId, YearMonth.from(day)).first().profit.profitIncomplete)
+        assertEquals(false, repo.monthlySummary(bookId, YearMonth.from(day)).first().profit.estimated)
     }
 
     @Test fun fractionalTradedSaleRoundsExactHalfUpOnAndroid() = runBlocking {
@@ -171,13 +162,12 @@ class FreeLineSaleTest {
         assertEquals(50_000L, db.financeDao().getEvent(eventId)?.amountRupiah)
         assertEquals(-50_000L, repo.accountingSummary(bookId).first().cashBalanceRupiah)
         assertEquals("10", db.financeDao().getTradePurchase(eventId)?.quantityText)
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         val categoryId = requireNotNull(db.financeDao().getEvent(eventId)?.categoryId)
         repo.setCategoryIncludedInHpp(categoryId, false)
         val profit = repo.monthlySummary(bookId, YearMonth.from(day)).first().profit
         assertEquals(50_000L, profit.productionSpendRupiah)
         assertEquals(0L, profit.fixedCostRupiah + profit.variableCostRupiah)
-        assertTrue(runCatching { repo.exportProjectWorkbook(projectId) }.exceptionOrNull()?.message.orEmpty().contains("belanja barang dagangan"))
+        assertTrue(repo.exportProjectWorkbook(projectId).isNotEmpty())
         assertEquals("%PDF", repo.exportProjectPdf(projectId).take(4).toByteArray().toString(Charsets.US_ASCII))
     }
 
@@ -187,7 +177,6 @@ class FreeLineSaleTest {
     }
 
     @Test fun tradedGoodsCanBeSoldWhileCostRemainsUnknown() = runBlocking {
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         db.openHelper.writableDatabase.execSQL("UPDATE products SET kind='TRADED', manualCostRupiah=1000 WHERE id=?", arrayOf(productId))
         db.openHelper.writableDatabase.execSQL("DELETE FROM product_recipe_lines WHERE productId=?", arrayOf(productId))
         val before = repo.products(projectId).first().single().stock
@@ -198,16 +187,15 @@ class FreeLineSaleTest {
         assertEquals(0, before.subtract(BigDecimal.ONE).compareTo(repo.products(projectId).first().single().stock))
         val month = repo.monthlySummary(bookId, YearMonth.from(day)).first()
         assertEquals(55_000L, month.salesRupiah)
-        assertTrue(month.profit.profitIncomplete)
+        assertTrue(month.profit.estimated)
     }
 
     @Test fun legacyFreeLineFlaggedKnownStillMarksProfitIncomplete() = runBlocking {
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         val id = repo.saveSale(projectId, null, SaleDraft(null, day, null, 0, "", listOf(SaleLineDraft(null, "", "1", 50_000, name = "Jasa lama")), 50_000))
         db.openHelper.writableDatabase.execSQL("UPDATE sale_lines SET costKnown = 1 WHERE saleId = ?", arrayOf(id))
         val month = repo.monthlySummary(bookId, YearMonth.from(day)).first()
         assertEquals(1, month.profit.salesWithoutCostCount)
-        assertTrue(month.profit.profitIncomplete)
+        assertTrue(month.profit.estimated)
     }
 
     @Test fun freeLineNeedsAnExplicitName() = runBlocking {

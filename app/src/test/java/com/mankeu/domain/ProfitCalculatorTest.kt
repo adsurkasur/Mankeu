@@ -11,24 +11,52 @@ class ProfitCalculatorTest {
     private val oct = YearMonth.of(2026, 10)
     private fun d(day: Int, month: Int = 10) = LocalDate.of(2026, month, day)
 
-    @Test fun incompleteCostsMakeItemCostProfitUncertainButNotSimpleProfit() {
-        val unknown = ProfitInputs(
-            listOf(ProfitSale(d(5), 100_000, 0, false, unknownCostCount = 1, unknownCostRupiah = 100_000)),
-            emptyList(), emptyList(), emptyList(),
-        )
-        assertTrue(unknown.month(oct).profitIncomplete)
-        assertFalse(unknown.copy(basis = ProfitBasis.SIMPLE).month(oct).profitIncomplete)
-        assertFalse(unknown.month(YearMonth.of(2026, 11)).profitIncomplete)
+    private fun sold(revenue: Long, cost: Long, unknown: Long = 0, traded: Long = 0) =
+        ProfitSale(d(5), revenue, cost, false, unknownCostCount = if (unknown > 0) 1 else 0, unknownCostRupiah = unknown, tradedHppRupiah = traded)
+    private fun bought(amount: Long, traded: Boolean = false) = ProfitExpense(d(3), amount, includedInHpp = true, tradedGoods = traded)
+    private fun month(sales: List<ProfitSale>, spend: List<ProfitExpense> = emptyList()) = ProfitInputs(sales, emptyList(), spend, emptyList()).month(oct)
+
+    /** DEC-059: an owner who only writes down sales and shopping gets sales minus shopping, marked as an estimate. */
+    @Test fun salesWithoutACostTakeTheMonthsMaterialSpendingInstead() {
+        val m = month(listOf(sold(500_000, 0, unknown = 500_000)), listOf(bought(300_000)))
+        assertEquals(300_000L, m.hppGuessRupiah)
+        assertEquals(200_000L, m.profitRupiah)
+        assertTrue(m.estimated)
+        assertFalse(month(emptyList()).estimated)
     }
 
-    @Test fun unresolvedExpenseCategoryMakesOnlyItemCostProfitUncertain() {
-        val inputs = ProfitInputs(emptyList(), emptyList(),
-            listOf(ProfitExpense(d(3), 50_000, includedInHpp = false, uncertainCategoryCount = 1)), emptyList())
-        assertTrue(inputs.month(oct).profitIncomplete)
-        assertEquals(1, inputs.month(oct).uncertainExpenseCategoryCount)
-        assertFalse(inputs.copy(basis = ProfitBasis.SIMPLE).month(oct).profitIncomplete)
-        assertTrue(inputs.copy(basis = ProfitBasis.SIMPLE).month(oct).bepIncomplete)
-        assertFalse(inputs.month(YearMonth.of(2026, 11)).profitIncomplete)
+    @Test fun theGuessNeverExceedsWhatThoseGoodsSoldForNorCountsAKnownCostTwice() {
+        // Stocking up for Rp900.000 is not the cost of Rp100.000 of sales.
+        assertEquals(0L, month(listOf(sold(100_000, 0, unknown = 100_000)), listOf(bought(900_000))).profitRupiah)
+        // Rp400.000 of the shopping is already the cost of the priced goods; only Rp50.000 is left to explain the rest.
+        val mixed = month(listOf(sold(700_000, 400_000), sold(100_000, 0, unknown = 100_000)), listOf(bought(450_000)))
+        assertEquals(50_000L, mixed.hppGuessRupiah)
+        assertEquals(350_000L, mixed.profitRupiah)
+    }
+
+    @Test fun purchasesOfTradedGoodsWaitForTheirOwnSales() {
+        val m = month(listOf(sold(50_000, 30_000, traded = 30_000), sold(80_000, 0, unknown = 80_000)), listOf(bought(600_000, traded = true), bought(20_000)))
+        assertEquals(20_000L, m.hppGuessRupiah) // the bottles on the shelf do not pay for the other sale
+        assertEquals(80_000L, m.profitRupiah)
+    }
+
+    @Test fun anUnclearCategoryMarksTheProfitButStillShowsIt() {
+        val m = ProfitInputs(emptyList(), emptyList(), listOf(ProfitExpense(d(3), 50_000, includedInHpp = false, uncertainCategoryCount = 1)), emptyList()).month(oct)
+        assertTrue(m.estimated)
+        assertEquals(-50_000L, m.profitRupiah)
+    }
+
+    /** At exactly the minimum sales, with the same margin, profit is zero. */
+    @Test fun minimumSalesIsWhereProfitTurnsZero() {
+        val sale = sold(1_000_000, 600_000)
+        val rent = ProfitExpense(d(1), 300_000, includedInHpp = false)
+        val m = ProfitInputs(listOf(sale), emptyList(), listOf(rent), emptyList()).month(oct)
+        assertEquals(750_000L, m.breakEvenSalesRupiah)
+        val atMinimum = ProfitInputs(listOf(sold(750_000, 450_000)), emptyList(), listOf(rent), emptyList()).month(oct)
+        assertEquals(0L, atMinimum.profitRupiah)
+        assertEquals("other income covers the rent", 0L, ProfitInputs(listOf(sale), listOf(d(2) to 300_000L), listOf(rent), emptyList()).month(oct).breakEvenSalesRupiah)
+        assertEquals("nothing sold", null, ProfitInputs(emptyList(), emptyList(), listOf(rent), emptyList()).month(oct).breakEvenSalesRupiah)
+        assertEquals("sold at cost", null, month(listOf(sold(500_000, 500_000))).breakEvenSalesRupiah)
     }
 
     @Test fun goldenKeripikOctober() {
@@ -61,28 +89,17 @@ class ProfitCalculatorTest {
         assertFalse(p.hppEstimatedIncluded)
     }
 
-    @Test fun simpleAndItemCostUseTheirSpecifiedProfitRules() {
-        val sale = ProfitSale(d(5), 850_000, 400_000, false)
-        val expenses = listOf(ProfitExpense(d(6), 500_000, includedInHpp = true), ProfitExpense(d(7), 50_000, includedInHpp = false))
-        val common = ProfitInputs(listOf(sale), emptyList(), expenses, emptyList())
-        val simple = common.copy(basis = ProfitBasis.SIMPLE).month(oct)
-        val itemCost = common.copy(basis = ProfitBasis.ITEM_COST).month(oct)
-        assertEquals(300_000L, simple.profitRupiah)
-        assertEquals(0L, simple.effectiveHppRupiah)
-        assertEquals(400_000L, itemCost.profitRupiah)
-        assertEquals(100_000L, itemCost.productionVarianceRupiah)
-    }
-
-    @Test fun depreciationReducesProfitInBothBases() {
-        val base = ProfitInputs(emptyList(), emptyList(), emptyList(), listOf(ProfitAsset(d(1), 1_200, 12)))
-        assertEquals(-100L, base.copy(basis = ProfitBasis.SIMPLE).month(oct).profitRupiah)
-        assertEquals(-100L, base.copy(basis = ProfitBasis.ITEM_COST).month(oct).profitRupiah)
+    @Test fun buyingMoreThanWasSoldIsStockNotALoss() {
+        val m = ProfitInputs(listOf(ProfitSale(d(5), 850_000, 400_000, false)), emptyList(),
+            listOf(ProfitExpense(d(6), 500_000, includedInHpp = true), ProfitExpense(d(7), 50_000, includedInHpp = false)), emptyList()).month(oct)
+        assertEquals(400_000L, m.profitRupiah)
+        assertEquals(100_000L, m.productionVarianceRupiah)
     }
 
     @Test fun unknownSaleCostsAreCountedAndValuedOnlyInTheirMonth() {
         val inputs = ProfitInputs(
             sales = listOf(ProfitSale(d(5), 100_000, 0, false, unknownCostCount = 1, unknownCostRupiah = 100_000)),
-            otherIncome = emptyList(), expenses = emptyList(), assets = emptyList(), basis = ProfitBasis.ITEM_COST,
+            otherIncome = emptyList(), expenses = emptyList(), assets = emptyList(),
         )
         assertEquals(1, inputs.month(oct).salesWithoutCostCount)
         assertEquals(100_000L, inputs.month(oct).salesWithoutCostRupiah)

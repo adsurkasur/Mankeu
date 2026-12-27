@@ -321,13 +321,10 @@ fun RestorePreviewDialog(
             Text(stringResource(R.string.restore_created))
             Text(created, fontWeight = FontWeight.Black)
         }
-        ReportRow(stringResource(R.string.restore_schema), preview.schemaVersion.toLong(), asMoney = false)
-        ReportRow(stringResource(R.string.restore_tables), preview.tableCount.toLong(), asMoney = false)
         ReportRow(stringResource(R.string.restore_businesses), preview.businessCount.toLong(), asMoney = false)
         ReportRow(stringResource(R.string.restore_projects), preview.projectCount.toLong(), asMoney = false)
         ReportRow(stringResource(R.string.restore_budget_items), preview.budgetItemCount.toLong(), asMoney = false)
         ReportRow(stringResource(R.string.restore_events), preview.financialEventCount.toLong(), asMoney = false)
-        ReportRow(stringResource(R.string.restore_rows), preview.rowCount.toLong(), asMoney = false)
         Text(
             stringResource(R.string.restore_warning),
             color = semantic.danger,

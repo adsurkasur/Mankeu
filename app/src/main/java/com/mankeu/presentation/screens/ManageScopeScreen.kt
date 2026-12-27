@@ -77,6 +77,8 @@ fun ManageScopeSheet(
     onRemoveBusiness: (String) -> Unit,
     onUpdateProject: (String, String, String, LocalDate?, LocalDate?) -> Unit,
     onRemoveProject: (String) -> Unit,
+    onRestoreBusiness: (String) -> Unit = {},
+    onRestoreProject: (String) -> Unit = {},
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -99,6 +101,8 @@ fun ManageScopeSheet(
                 onRemoveBusiness = onRemoveBusiness,
                 onUpdateProject = onUpdateProject,
                 onRemoveProject = onRemoveProject,
+                onRestoreBusiness = onRestoreBusiness,
+                onRestoreProject = onRestoreProject,
             )
         }
     }
@@ -128,6 +132,8 @@ fun ManageScopeScreen(
     onRemoveBusiness: (String) -> Unit,
     onUpdateProject: (String, String, String, LocalDate?, LocalDate?) -> Unit,
     onRemoveProject: (String) -> Unit,
+    onRestoreBusiness: (String) -> Unit = {},
+    onRestoreProject: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // With nothing yet, the only thing to do here is name the business: open its form straight away.
@@ -223,6 +229,21 @@ fun ManageScopeScreen(
                     Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.scope_add_project))
+                }
+            }
+        }
+        val archived = state.archivedProjects.map { Triple(it.id, it.name, onRestoreProject) } + state.archivedBusinesses.map { Triple(it.id, it.name, onRestoreBusiness) }
+        if (archived.isNotEmpty()) {
+            item(key = "archived_title") {
+                Column(Modifier.padding(top = 12.dp)) {
+                    Text(stringResource(R.string.scope_archived), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+                    Text(stringResource(R.string.scope_archived_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(archived, key = { "archived_" + it.first }) { (id, name, restore) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { restore(id) }) { Text(stringResource(R.string.scope_restore)) }
                 }
             }
         }

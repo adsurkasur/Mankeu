@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Pahami uang usahamu</title>
+<meta name="claude:search" content="Panduan interaktif Mankeu, buku kas untuk usaha kecil. Pembaca mengikuti satu hari di warung, menggeser harga jual dan jumlah yang laku, menjawab kuis uang usaha dan uang pribadi, menonton video pendek, lalu membaca cara memakai aplikasinya langkah demi langkah.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0d1a26);--ink:light-dark(#12283b,#e8f0f8);--soft:light-dark(#4b6072,#a9bccd);--line:light-dark(#c9d8e6,#2b4154);
+--sky:light-dark(#d1e4ff,#12304a);--deep:light-dark(#1a4975,#a0cafd);--ondeep:light-dark(#ffffff,#08243d);
+--money:light-dark(#2f6db0,#7fb6f2);--goods:light-dark(#c4722a,#e9a261);--owed:light-dark(#b38600,#f0c64a);--gain:light-dark(#1f7a4d,#6fd3a0);--bad:light-dark(#b3261e,#ffb4ab);
+--wall:light-dark(#f6fbff,#1b3a54);--wood:light-dark(#b98a5a,#8a6440);--wood2:light-dark(#9a6e42,#6d4d30);--skin:#c98e62}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Plus Jakarta Sans",Roboto,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,72px) max(5vw,16px)}.band>*{max-width:1120px;margin-inline:auto}
+.sky{background:var(--sky)}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(32px,5vw,50px);font-weight:800}h2{font-size:clamp(26px,3.6vw,38px);font-weight:800}h3{font-size:20px}
+p{margin:.6em 0;max-width:62ch}ol,ul{margin:.6em 0;padding-left:1.3em;max-width:62ch}li{margin:.35em 0}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start;margin-top:22px}
+button,.go{font:inherit;font-weight:600;min-height:48px;padding:10px 20px;border-radius:24px;border:2px solid var(--deep);background:transparent;color:var(--deep);cursor:pointer}
+button.main{background:var(--deep);color:var(--ondeep)}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--goods);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#scene{width:100%;height:auto;display:block;border-radius:18px}
+#scene .i{transition:opacity .5s,transform .5s}.off{opacity:0;transform:translateY(-14px)}
+#say{font-size:19px;min-height:6.4em;margin:0}
+.same{display:grid;gap:12px;margin-top:18px}.same b{display:block;font-size:15px}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--line)}.bar span{transition:width .5s;white-space:nowrap;overflow:hidden;color:#fff;font-size:13px;font-weight:600;line-height:34px;text-align:center}
+:root[data-theme=dark] .bar span{color:#0d1a26}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar span{color:#0d1a26}}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--soft)}.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px}
+label{display:flex;justify-content:space-between;gap:12px;font-weight:600}label output{font-size:24px;font-weight:800;line-height:1.2}
+input[type=range]{width:100%;height:44px;accent-color:var(--deep);margin:4px 0}
+.plates{display:grid;grid-template-columns:repeat(auto-fill,minmax(22px,1fr));gap:6px;min-height:170px;align-content:start;margin-top:14px}
+.plates i{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--goods) 0 42%,var(--bg) 43% 62%,var(--money) 63%)}
+.say{font-size:19px;font-weight:600;min-height:3.4em}
+.limit{position:relative;margin-top:34px}.limit .bar{height:44px}.limit u{position:absolute;left:50%;top:-26px;bottom:-6px;border-left:3px dashed var(--ink);text-decoration:none;padding-left:8px;font-size:14px;line-height:1.3;white-space:nowrap}
+.pick{display:grid;gap:10px;max-width:440px}.pick button{text-align:left}#why{min-height:5em}
+video{width:min(100%,320px);border-radius:22px;border:8px solid var(--ink);background:#000;display:block;margin-inline:auto}
+details{border-top:1px solid var(--line);padding:4px 0}details:last-child{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;font-size:18px;padding:12px 0;min-height:44px}
+.how{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:28px;padding-bottom:20px}.how img{width:100%;height:auto;border-radius:14px;border:1px solid var(--line)}
+.group{margin-top:34px}.group h3{margin-bottom:10px;font-size:24px}
+nav{display:flex;gap:20px;overflow-x:auto;padding:14px max(5vw,16px)}nav a{flex:none}a{color:var(--deep)}
+small{font-size:14px;color:var(--soft)}
+@media(max-width:760px){.two,.how{grid-template-columns:minmax(0,1fr)}.how img{max-width:240px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Isi"><a href="#laci">Untung dan uang</a><a href="#harga">Harga jual</a><a href="#batas">Batas tidak rugi</a><a href="#pribadi">Uang pribadi</a><a href="#cara">Cara memakai</a></nav>
+
+<section class="band sky" id="laci">
+<h1>Untung itu bukan uang di laci</h1>
+<p>Laci penuh belum tentu untung, dan laci kosong belum tentu rugi. Ikuti satu hari di warung ini.</p>
+<div class="two">
+<svg id="scene" viewBox="0 0 720 400" role="img" aria-label="Gambar warung: rak botol, laci uang, dan pelanggan"></svg>
+<div>
+<small id="at"></small>
+<p id="say" aria-live="polite"></p>
+<div class="row"><button id="back">Mundur</button><button id="next" class="main">Lanjut</button><button id="play">Putar sendiri</button></div>
+</div>
+</div>
+<div class="same">
+<div><b>Yang kamu punya: <span id="haveSum"></span></b><div class="bar" id="have"></div></div>
+<div><b>Asalnya: <span id="fromSum"></span></b><div class="bar" id="from"></div></div>
+<div class="key"><span><i style="background:var(--money)"></i>Uang di laci</span><span><i style="background:var(--goods)"></i>Barang di rak</span><span><i style="background:var(--owed)"></i>Belum dibayar pelanggan</span><span><i style="background:var(--deep)"></i>Uang awal, dikurangi yang kamu ambil</span><span><i style="background:var(--gain)"></i>Untung</span></div>
+<p>Kedua batang ini selalu sama panjang. Kalau di usahamu sendiri tidak sama, ada yang belum dicatat.</p>
+</div>
+<h3>Yang perlu diingat</h3>
+<ul><li>Belanja mengubah uang jadi barang. Untung baru dihitung saat barangnya laku.</li><li>Penjualan yang belum dibayar sudah jadi untung, tetapi belum jadi uang. Kalau terlalu banyak, kamu bisa kehabisan uang untuk belanja.</li><li>Uang yang kamu ambil sendiri bukan biaya, tetapi tetap dicatat supaya uangnya cocok.</li></ul>
+</section>
+
+<section class="band" id="harga">
+<h2>Modal barang dan harga jual</h2>
+<p>Modal barang adalah semua yang habis untuk satu barang yang kamu jual. Harga harus di atasnya.</p>
+<div class="two">
+<div>
+<p>Contoh: seporsi nasi goreng habis modal Rp9.000 untuk beras, telur, bumbu, gas, dan bungkusnya. Geser harganya.</p>
+<label for="price">Harga jual <output id="priceOut" for="price"></output></label>
+<input type="range" id="price" min="6000" max="18000" step="1000" value="12000">
+<div class="bar" id="priceBar"></div>
+<p class="say" id="priceSay" aria-live="polite"></p>
+<div class="plates" id="plates" aria-hidden="true"></div>
+</div>
+<div><h3>Yang perlu diingat</h3><ul><li>Hitung juga yang kecil: gas, plastik, sambal, ongkos kirim. Yang sering lupa inilah yang membuat harga terlalu murah.</li><li>Potong harga sedikit bisa menuntut jauh lebih banyak penjualan.</li><li>Harga bahan naik? Buka Produk dan lihat lagi untung tiap barang.</li></ul></div>
+</div>
+</section>
+
+<section class="band sky" id="batas">
+<h2>Berapa harus laku supaya tidak rugi</h2>
+<p>Sewa, listrik, dan gaji harus dibayar walaupun tidak ada yang laku. Sisa dari tiap penjualan dipakai menutup itu dulu, baru jadi untung.</p>
+<div class="two">
+<div>
+<p>Contoh yang sama: harga Rp12.000, modal Rp9.000, jadi tiap porsi menyisakan Rp3.000. Sewa dan listrik Rp600.000 sebulan. Geser jumlah yang laku.</p>
+<label for="sold">Laku sebulan <output id="soldOut" for="sold"></output></label>
+<input type="range" id="sold" min="0" max="400" step="20" value="100">
+<div class="limit"><div class="bar" id="soldBar"></div><u>Sewa dan listrik Rp600.000</u></div>
+<p class="say" id="soldSay" aria-live="polite"></p>
+</div>
+<div><h3>Yang perlu diingat</h3><ul><li>Mankeu menghitung batas ini dari penjualan dan biayamu sendiri bulan ini. Lihat di Laporan.</li><li>Batasnya turun kalau biaya bulanan turun, atau kalau untung tiap barang naik.</li><li>Catat sewa dan listrik di bulan yang sama, supaya batasnya benar.</li></ul></div>
+</div>
+</section>
+
+<section class="band" id="pribadi">
+<h2>Uang usaha dan uang pribadi</h2>
+<p>Pisahkan dua laci: satu untuk usaha, satu untuk rumah. Coba empat contoh ini.</p>
+<div class="two">
+<div>
+<small id="qAt"></small>
+<h3 id="q" style="min-height:2.4em"></h3>
+<p>Dicatat sebagai apa?</p>
+<div class="pick" id="pick"></div>
+<p id="why" aria-live="polite"></p>
+<button id="qNext" hidden>Lanjut</button>
+</div>
+<div><h3>Yang perlu diingat</h3><ul><li>Simpan uang usaha di tempat sendiri: laci, dompet, atau rekening lain.</li><li>Tentukan gaji untuk dirimu, lalu ambil sebesar itu saja.</li><li>Setiap kali mengambil atau menambah uang, catat lewat Catat, lalu Modal &amp; ambil pribadi.</li></ul></div>
+</div>
+</section>
+
+<section class="band" id="cara">
+<h2>Cara memakai Mankeu</h2>
+<p>Buka yang kamu perlukan saja. Untuk mulai, cukup tiga: mencatat penjualan, mencatat belanja, dan mencocokkan uang di laci.</p>
+<div class="group"><h3>Mulai</h3>
+<details><summary>Menambah usaha dan cabang</summary><div class="how"><div><p>Satu usaha langsung punya satu cabang bernama Utama, jadi kamu bisa langsung mencatat. Tambah cabang kalau punya tempat lain yang uangnya mau dipisah. Catatan, stok, dan laporan selalu milik satu cabang.</p><ol><li>Ketuk nama usaha di bagian atas layar.</li><li>Ketuk Tambah Usaha, tulis namanya, lalu Simpan.</li><li>Untuk cabang lain, ketuk Tambah cabang.</li><li>Untuk pindah, ketuk Pakai ini.</li><li>Cabang yang sudah tutup bisa dihapus dari daftar. Kalau ada catatannya, cabang itu hanya disembunyikan dan bisa ditampilkan lagi.</li></ol></div><img loading="lazy" src="gambar/help_scope_business.webp" alt="Tampilan aplikasi: Menambah usaha dan cabang"></div></details>
+<details><summary>Membaca Beranda</summary><div class="how"><div><p>Beranda menjawab dua hal: usahamu untung atau rugi bulan ini, dan apa yang perlu diurus hari ini.</p><ol><li>Untung bulan ini: penjualan dikurangi modal barang yang laku dan biaya lain. Ketuk untuk rinciannya.</li><li>Uang di tangan: sisa uang menurut catatan. Ketuk untuk mencocokkan dengan uang di laci.</li><li>Belum dibayar pelanggan: siapa yang belum bayar dan sudah berapa hari.</li><li>Stok menipis: barang yang perlu dibeli atau dibuat lagi.</li></ol></div><img loading="lazy" src="gambar/help_hero_summary.webp" alt="Tampilan aplikasi: Membaca Beranda"></div></details>
+</div>
+<div class="group"><h3>Mencatat</h3>
+<details><summary>Mencatat penjualan</summary><div class="how"><div><p>Penjualan dicatat dengan nota. Stok berkurang dan untungnya langsung dihitung.</p><ol><li>Ketuk Catat, lalu Nota penjualan. Di Beranda, cukup ketuk Jual.</li><li>Pilih barangnya dan isi jumlahnya. Barang yang belum didaftarkan bisa ditulis lewat Tambah barang atau jasa.</li><li>Belum dibayar? Pilih Belum dibayar atau Sebagian, lalu pilih pelanggannya.</li><li>Periksa totalnya, lalu ketuk Simpan.</li></ol></div><img loading="lazy" src="gambar/help_home_record.webp" alt="Tampilan aplikasi: Mencatat penjualan"></div></details>
+<details><summary>Mencatat belanja dan biaya</summary><div class="how"><div><p>Belanja adalah membeli bahan atau barang untuk dijual lagi, jadi stoknya bertambah. Biaya lain seperti sewa dan listrik dicatat sebagai uang keluar lain.</p><ol><li>Belanja: ketuk Catat, lalu Belanja. Pilih yang dibeli, isi jumlah dan totalnya.</li><li>Biaya lain: ketuk Catat, lalu Uang keluar lain. Isi jumlah dan kategorinya.</li><li>Alat yang dipakai lama: pilih kategori alat. Harganya dibagi per bulan, jadi untung sebulan tidak langsung jatuh.</li></ol></div><img loading="lazy" src="gambar/help_home_record.webp" alt="Tampilan aplikasi: Mencatat belanja dan biaya"></div></details>
+<details><summary>Menambah modal dan mengambil untuk pribadi</summary><div class="how"><div><p>Uang pribadi yang masuk ke usaha, dan uang usaha yang kamu pakai sendiri, mengubah uang di tangan tetapi tidak mengubah untung.</p><ol><li>Ketuk Catat, lalu Modal &amp; ambil pribadi.</li><li>Pilih Tambah modal sendiri atau Ambil untuk pribadi.</li><li>Isi jumlahnya, lalu Simpan.</li></ol></div><img loading="lazy" src="gambar/help_home_record.webp" alt="Tampilan aplikasi: Menambah modal dan mengambil untuk pribadi"></div></details>
+<details><summary>Mencocokkan uang di laci</summary><div class="how"><div><p>Kebiasaan paling berguna: hitung uangmu, lalu bandingkan dengan catatan. Kalau beda, pasti ada yang belum dicatat. Seminggu sekali sudah cukup.</p><ol><li>Di Beranda, ketuk Uang di tangan.</li><li>Isi uang yang ada sekarang, di laci dan di rekening.</li><li>Kalau kurang atau lebih, pilih sebabnya. Jumlah selisihnya sudah terisi, tinggal simpan.</li></ol></div><img loading="lazy" src="gambar/help_hero_summary.webp" alt="Tampilan aplikasi: Mencocokkan uang di laci"></div></details>
+<details><summary>Memperbaiki catatan yang salah</summary><div class="how"><div><p>Semua catatan bisa diubah atau dihapus kapan saja, termasuk yang tanggalnya sudah lewat. Stok, modal, dan untung dihitung ulang sendiri. Catatan yang dihapus tidak bisa dikembalikan.</p><ol><li>Buka Catatan, lalu ketuk catatan yang salah.</li><li>Uang masuk, uang keluar, dan belanja: perbaiki isinya lalu ketuk Simpan, atau ketuk Hapus.</li><li>Nota: ketuk Ubah untuk memperbaiki, atau Hapus nota di bagian bawah. Pembayaran yang salah dihapus lewat ikon tempat sampah di sampingnya.</li><li>Produksi dan hitung stok: buka Produk, ketuk Riwayat stok, hapus barisnya, lalu catat ulang.</li></ol></div><img loading="lazy" src="gambar/help_entry_history.webp" alt="Tampilan aplikasi: Memperbaiki catatan yang salah"></div></details>
+</div>
+<div class="group"><h3>Merencanakan</h3>
+<details><summary>Membuat rencana usaha</summary><div class="how"><div><p>Rencana membantu sebelum mulai atau sebelum menambah usaha: berapa harus laku, berapa untungnya, dan berapa modal yang dibutuhkan. Tidak wajib untuk mencatat harian.</p><ol><li>Di Beranda, ketuk Rencana usaha.</li><li>Pilih bulan mulai dan bulan selesai.</li><li>Isi target terjual per bulan untuk tiap produk.</li><li>Tambahkan biaya bulanan, alat, dan modal yang akan dimasukkan.</li><li>Hasilnya ada di kartu paling atas.</li></ol></div><img loading="lazy" src="gambar/help_plan_period_plan.webp" alt="Tampilan aplikasi: Membuat rencana usaha"></div></details>
+<details><summary>Produk dan resepnya</summary><div class="how"><div><p>Resep dipakai untuk barang yang kamu buat sendiri. Isi bahan dan biaya untuk sekali buat, lalu Mankeu membaginya jadi modal per barang.</p><ol><li>Buka Produk, lalu ketuk Tambah produk.</li><li>Pilih jenisnya: Dibuat sendiri, Dibeli untuk dijual, atau Jasa.</li><li>Isi nama dan harga jualnya.</li><li>Dibuat sendiri: isi resepnya, atau modal kira-kira per barang kalau belum tahu rinciannya.</li></ol></div><img loading="lazy" src="gambar/help_plan_products_plan.webp" alt="Tampilan aplikasi: Produk dan resepnya"></div></details>
+<details><summary>Barang musiman</summary><div class="how"><div><p>Hasil panen baru dijual beberapa bulan setelah tanam. Rencana ikut menghitung uang yang dibutuhkan selama menunggu.</p><ol><li>Buka produknya, lalu buka bagian Untuk rencana usaha.</li><li>Isi Mulai dijual bulan ke-, misalnya 4 kalau panen di bulan keempat.</li><li>Ketuk Simpan.</li></ol></div><img loading="lazy" src="gambar/help_plan_products_plan.webp" alt="Tampilan aplikasi: Barang musiman"></div></details>
+<details><summary>Biaya, alat, dan modal di rencana</summary><div class="how"><div><p>Pisahkan yang dibayar tiap bulan, yang sekali saja, dan alat yang dipakai lama.</p><ol><li>Biaya tiap bulan: sewa, gaji, listrik.</li><li>Biaya atau pendapatan lain: yang terjadi sekali, beserta bulannya.</li><li>Alat: harga beli dan berapa bulan dipakai.</li><li>Setoran modal: uang yang akan kamu masukkan.</li></ol></div><img loading="lazy" src="gambar/help_plan_costs_plan.webp" alt="Tampilan aplikasi: Biaya, alat, dan modal di rencana"></div></details>
+<details><summary>Membaca hasil rencana</summary><div class="how"><div><p>Kartu paling atas menjawab: dengan target ini, apakah biayanya tertutup dan modalnya cukup?</p><ol><li>Batas penjualan sebulan: kalau target di atasnya, rencananya untung.</li><li>Kebutuhan modal: kekurangan uang terbesar sebelum ada setoran.</li><li>Masih kurang? Tambah setoran modal, kurangi biaya, atau naikkan target.</li><li>Setelah berjalan, rencana dibandingkan dengan catatanmu di halaman yang sama.</li></ol></div><img loading="lazy" src="gambar/help_plan_feasibility_plan.webp" alt="Tampilan aplikasi: Membaca hasil rencana"></div></details>
+</div>
+<div class="group"><h3>Stok</h3>
+<details><summary>Bahan milik cabang dan bahan bersama</summary><div class="how"><div><p>Bahan bisa milik satu cabang saja, atau dipakai semua cabang, misalnya isi gudang pusat.</p><ol><li>Buka Produk, lalu di bagian Bahan ketuk Tambah bahan.</li><li>Isi nama, satuan, dan harga belinya.</li><li>Di Bahan ini dipakai, pilih cabang ini atau Semua cabang.</li><li>Ketuk Simpan.</li></ol></div><img loading="lazy" src="gambar/help_stock_add.webp" alt="Tampilan aplikasi: Bahan milik cabang dan bahan bersama"></div></details>
+<details><summary>Menghitung ulang stok</summary><div class="how"><div><p>Stok naik saat belanja atau produksi, dan turun saat dijual atau dipakai. Hitung ulang dipakai kalau jumlah di rak berbeda, misalnya karena rusak atau hilang.</p><ol><li>Barang jualan: buka Produk, lalu ketuk Hitung stok.</li><li>Bahan: ketuk bahannya, lalu pilih Hitung ulang.</li><li>Isi jumlah yang benar-benar ada, lalu simpan.</li></ol></div><img loading="lazy" src="gambar/help_stock_list.webp" alt="Tampilan aplikasi: Menghitung ulang stok"></div></details>
+</div>
+<div class="group"><h3>Laporan</h3>
+<details><summary>Membaca Laporan</summary><div class="how"><div><p>Laporan menjawab lima pertanyaan tentang satu bulan. Tidak ada yang perlu diisi di sini; semuanya dari catatanmu.</p><ol><li>Untung atau rugi? Ketuk batang bulan lain untuk melihat bulan itu.</li><li>Dari mana angkanya? Penjualan, dikurangi modal barang yang laku dan biaya lain.</li><li>Uangnya ke mana? Uang di awal bulan sampai sekarang, dan alasan kenapa berbeda dengan untung.</li><li>Harus jualan berapa supaya tidak rugi? Dibandingkan dengan penjualanmu bulan itu.</li><li>Paling banyak keluar untuk apa? Urut dari yang terbesar.</li></ol></div><img loading="lazy" src="gambar/help_reports_profit.webp" alt="Tampilan aplikasi: Membaca Laporan"></div></details>
+<details><summary>Menyimpan laporan ke Excel atau PDF</summary><div class="how"><div><p>PDF untuk dibaca, dicetak, atau diberikan ke koperasi dan bank. Excel berisi semua catatan cabang ini dan bisa dimasukkan lagi ke Mankeu.</p><ol><li>Di Laporan, ketuk Simpan atau kirim laporan.</li><li>Pilih PDF atau Excel.</li><li>Pilih tempat menyimpan berkasnya.</li></ol></div><img loading="lazy" src="gambar/help_data_export.webp" alt="Tampilan aplikasi: Menyimpan laporan ke Excel atau PDF"></div></details>
+</div>
+<div class="group"><h3>Data dan cadangan</h3>
+<details><summary>Memasukkan data dari Excel</summary><div class="how"><div><p>Mankeu hanya membaca template-nya sendiri. Isinya ditambahkan ke cabang yang sedang dipilih setelah kamu memeriksanya.</p><ol><li>Buka Lainnya, lalu Ambil dari / Simpan ke Excel.</li><li>Unduh template Mankeu, lalu isi di Excel.</li><li>Pilih file itu dan periksa isinya: jumlah baris, uang masuk dan keluar, dan peringatannya.</li><li>Setujui. Kalau salah file, pengambilannya bisa dibatalkan.</li></ol></div><img loading="lazy" src="gambar/help_import_file_picker.webp" alt="Tampilan aplikasi: Memasukkan data dari Excel"></div></details>
+<details><summary>Membatalkan data dari Excel</summary><div class="how"><div><p>Setiap pengambilan dari Excel tercatat di riwayat. Membatalkannya menghapus catatan, produk, dan stok yang ditambahkan file itu.</p><ol><li>Buka Berkas dan Data, bagian Riwayat pengambilan.</li><li>Ketuk Batalkan pada file yang salah, lalu konfirmasi.</li></ol></div><img loading="lazy" src="gambar/help_data_history.webp" alt="Tampilan aplikasi: Membatalkan data dari Excel"></div></details>
+<details><summary>Membuat cadangan</summary><div class="how"><div><p>Cadangan menyimpan semua data di HP ini dalam satu file yang dikunci kata sandimu. Tanpa cadangan, data ikut hilang kalau HP rusak atau hilang.</p><ol><li>Buka Lainnya, lalu Cadangan.</li><li>Buat kata sandi minimal 8 karakter dan catat di tempat aman. Mankeu tidak menyimpannya.</li><li>Simpan filenya di luar HP, misalnya di Google Drive.</li></ol></div><img loading="lazy" src="gambar/help_data_backup.webp" alt="Tampilan aplikasi: Membuat cadangan"></div></details>
+<details><summary>Pindah HP atau mengembalikan data</summary><div class="how"><div><p>Mengembalikan cadangan mengganti semua data di HP ini. Sebelum itu, data yang sekarang disalin dulu secara otomatis.</p><ol><li>Di HP lama, buat cadangan dan simpan filenya.</li><li>Di HP baru, buka Lainnya, Cadangan, lalu Pulihkan dari berkas.</li><li>Pilih filenya, isi kata sandi, periksa isinya, lalu konfirmasi.</li></ol></div><img loading="lazy" src="gambar/help_data_backup.webp" alt="Tampilan aplikasi: Pindah HP atau mengembalikan data"></div></details>
+<details><summary>Memakai Mankeu di beberapa HP</summary><div class="how"><div><p>HP pemilik dan HP kasir bisa memakai catatan yang sama. Data dikunci dengan kata sandi sebelum dikirim ke Google Drive usahamu.</p><ol><li>Buka Pengaturan, lalu masuk dengan akun Google usaha, bukan akun pribadi kasir.</li><li>Di Sinkronisasi antar-HP, ketuk Nyalakan sync dan buat kata sandinya.</li><li>Di HP lain, masuk dengan akun Google yang sama dan ketik kata sandi yang sama.</li></ol></div><img loading="lazy" src="gambar/help_settings_sync.webp" alt="Tampilan aplikasi: Memakai Mankeu di beberapa HP"></div></details>
+</div>
+<div class="group"><h3>Kenapa ...?</h3>
+<details><summary>Kenapa uangnya minus?</summary><div class="how"><div><p>Biasanya karena uang yang sudah ada sebelum mulai mencatat belum dimasukkan. Mankeu hanya tahu uang yang kamu catat.</p><ol><li>Ketuk Catat, lalu Modal &amp; ambil pribadi.</li><li>Pilih Tambah modal sendiri dan isi uang yang ada saat mulai.</li><li>Pakai tanggal sebelum catatan pertama. Untungmu tidak berubah.</li></ol></div><img loading="lazy" src="gambar/help_hero_summary.webp" alt="Tampilan aplikasi: Kenapa uangnya minus?"></div></details>
+<details><summary>Kenapa file Excel ditolak?</summary><div class="how"><div><p>Mankeu hanya membaca template Mankeu dengan nama lembar dan judul kolom yang sama persis, supaya angkanya tidak salah tempat.</p><ol><li>Baca daftar masalahnya, misalnya Transaksi!A3 tanggal salah.</li><li>Perbaiki sel itu di Excel. Tanggal ditulis TAHUN-BULAN-HARI, misalnya 2026-12-31.</li><li>Jangan ganti nama lembar atau judul kolom. Kalau ragu, unduh template baru dan salin isinya.</li></ol></div><img loading="lazy" src="gambar/help_import_file_picker.webp" alt="Tampilan aplikasi: Kenapa file Excel ditolak?"></div></details>
+<details><summary>Kenapa bahan tidak tampil di cabang lain?</summary><div class="how"><div><p>Bahan milik satu cabang hanya tampil di cabang itu, supaya stoknya tidak tercampur.</p><ol><li>Buka cabang tempat bahan itu dibuat.</li><li>Untuk bahan yang dipakai bersama, tambahkan sebagai Semua cabang.</li></ol></div><img loading="lazy" src="gambar/help_stock_add.webp" alt="Tampilan aplikasi: Kenapa bahan tidak tampil di cabang lain?"></div></details>
+</div>
+<p><small>Semua angka dan nama di halaman ini hanya contoh. Isi yang sama ada di aplikasi: Lainnya, lalu Bantuan. Dibuat otomatis oleh docs/guide/build_panduan.py.</small></p>
+</section>
+
+<script>
+{
+const T={"learn_next": "Lanjut", "learn_back": "Mundur", "learn_again": "Ulangi", "learn_step_of": "%1$d dari %2$d", "learn_remember": "Yang perlu diingat", "learn_money": "Uang di laci", "learn_stock": "Barang di rak", "learn_owed": "Belum dibayar pelanggan", "learn_gain": "Untung", "learn_story_0": "Pagi hari. Di laci ada uang Rp100.000.", "learn_story_1": "Belanja 20 botol air, Rp3.000 per botol. Uangmu berkurang, tetapi kamu belum rugi: uangnya berubah jadi barang.", "learn_story_2": "Laku 10 botol, Rp5.000 per botol. Dari Rp50.000 itu, Rp30.000 cuma mengganti modal botolnya. Untungnya Rp20.000.", "learn_story_3": "Bu Siti ambil 5 botol, bayarnya nanti. Untung naik, laci tidak. Untung itu masih di tangan Bu Siti.", "learn_story_4": "Bu Siti bayar Rp25.000. Uang naik, untung tetap, karena sudah dihitung waktu botolnya laku.", "learn_story_5": "Kamu ambil Rp20.000 untuk makan di rumah. Uang turun, untung tetap: ini bukan biaya usaha.", "learn_story_end": "Malam hari. Uang di laci lebih sedikit daripada pagi, padahal kamu untung Rp30.000. Sisanya jadi 5 botol di rak dan uang yang kamu ambil.", "learn_price_intro": "Contoh: seporsi nasi goreng habis modal Rp9.000 untuk beras, telur, bumbu, gas, dan bungkusnya. Geser harganya.", "learn_price": "Harga jual", "learn_cost": "Modal", "learn_price_gain": "Untung tiap porsi %1$s. Supaya dapat Rp60.000 sehari, harus laku %2$d porsi.", "learn_price_zero": "Harganya sama dengan modal. Laku berapa pun, tidak ada untungnya.", "learn_price_loss": "Tiap porsi rugi %1$s. Makin laku, makin rugi.", "learn_minimum_intro": "Contoh yang sama: harga Rp12.000, modal Rp9.000, jadi tiap porsi menyisakan Rp3.000. Sewa dan listrik Rp600.000 sebulan. Geser jumlah yang laku.", "learn_sold": "Laku sebulan", "learn_portions": "%1$d porsi", "learn_covered": "Biaya yang sudah tertutup", "learn_minimum_short": "Baru menutup %1$s. Masih rugi %2$s.", "learn_minimum_even": "Pas: 200 porsi, sekitar 7 porsi sehari. Tidak untung, tidak rugi.", "learn_minimum_gain": "Sewa dan listrik sudah tertutup. Untung %1$s, dan tiap porsi berikutnya menambah Rp3.000.", "learn_quiz_ask": "Dicatat sebagai apa?", "learn_quiz_cost": "Biaya usaha", "learn_quiz_personal": "Ambil untuk pribadi", "learn_quiz_capital": "Tambah modal", "learn_quiz_right": "Betul.", "learn_quiz_wrong": "Belum tepat.", "learn_quiz_1": "Ambil Rp50.000 dari laci untuk beli beras di rumah.", "learn_quiz_1_why": "Berasnya untuk keluarga, bukan untuk dijual. Uang usaha berkurang, untungnya tidak.", "learn_quiz_2": "Beli gas Rp25.000 untuk memasak dagangan.", "learn_quiz_2_why": "Tanpa gas, dagangannya tidak jadi. Ini biaya usaha dan mengurangi untung.", "learn_quiz_3": "Laci kosong, lalu kamu isi Rp200.000 dari tabungan sendiri.", "learn_quiz_3_why": "Uang usaha bertambah, tetapi bukan dari jualan. Jadi ini bukan untung.", "learn_quiz_4": "Tiap akhir bulan kamu mengambil Rp500.000 sebagai gajimu sendiri.", "learn_quiz_4_why": "Kebiasaan yang bagus: jumlahnya tetap, jadi laci tidak diambil sedikit-sedikit. Tetap dicatat sebagai ambil untuk pribadi."};
+const $=i=>document.getElementById(i),rp=n=>(n<0?'-':'')+'Rp'+Math.abs(n).toString().replace(/\B(?=(\d{3})+$)/g,'.');
+const fill=(s,...a)=>s.replace(/%(\d)\$[sd]/g,(_,i)=>a[i-1]);
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const bar=(el,parts,full)=>{ // [amount, colour] pairs on one scale; a label only where it fits
+ if(el.children.length!==parts.length)el.innerHTML=parts.map(p=>`<span style="background:var(--${p[1]})"></span>`).join('');
+ parts.forEach(([v,c],i)=>{const s=el.children[i];s.style.width=v/full*100+'%';s.style.background=`var(--${c})`;s.textContent=v/full>.13?rp(v):''})};
+
+/* One day at the stall. money + stock + owed = 100.000 - taken + profit at every step. */
+const story=[{"money": 100000, "stock": 0, "owed": 0, "profit": 0, "taken": 0}, {"money": 40000, "stock": 60000, "owed": 0, "profit": 0, "taken": 0}, {"money": 90000, "stock": 30000, "owed": 0, "profit": 20000, "taken": 0}, {"money": 90000, "stock": 15000, "owed": 25000, "profit": 30000, "taken": 0}, {"money": 115000, "stock": 15000, "owed": 0, "profit": 30000, "taken": 0}, {"money": 95000, "stock": 15000, "owed": 0, "profit": 30000, "taken": 20000}, {"money": 95000, "stock": 15000, "owed": 0, "profit": 30000, "taken": 20000}];
+let at=0,timer=0;
+const X=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+$('scene').innerHTML=`<rect width="720" height="400" fill="var(--wall)"/><rect y="330" width="720" height="70" fill="var(--wood2)"/>
+<g>${X(12,i=>`<path d="M${i*60} 0h60v44a30 24 0 0 1-60 0z" fill="${i%2?'var(--bg)':'var(--money)'}"/>`)}</g>
+<g fill="var(--wood)"><rect x="40" y="172" width="260" height="12" rx="3"/><rect x="40" y="258" width="260" height="12" rx="3"/><rect x="40" y="110" width="10" height="220"/><rect x="290" y="110" width="10" height="220"/></g>
+${X(20,i=>{const x=58+i%10*23,y=i<10?118:204;return `<g class="i b"><rect x="${x+5}" y="${y}" width="8" height="8" rx="2" fill="var(--deep)"/><path d="M${x+4} ${y+8}h10l4 10v36h-18v-36z" fill="var(--goods)"/><rect x="${x}" y="${y+28}" width="18" height="12" fill="var(--bg)"/></g>`})}
+<text x="170" y="306" text-anchor="middle" id="tStock" font-size="19" font-weight="800" fill="var(--ink)"></text>
+<rect x="330" y="238" width="240" height="100" fill="var(--wood)"/><rect x="322" y="224" width="256" height="16" rx="4" fill="var(--wood2)"/><rect x="346" y="252" width="208" height="72" rx="6" fill="var(--wood2)"/>
+${X(24,i=>`<rect class="i n" x="${354+i%8*25}" y="${258+Math.floor(i/8)*21}" width="22" height="16" rx="3" fill="var(--money)" stroke="var(--wall)"/>`)}
+<text x="450" y="212" text-anchor="middle" id="tMoney" font-size="22" font-weight="800" fill="var(--ink)"></text>
+<g class="i" id="siti"><circle cx="646" cy="150" r="27" fill="var(--skin)"/><path d="M614 160a33 36 0 0 1 64 0l8 34h-80z" fill="var(--gain)"/><circle cx="646" cy="154" r="18" fill="var(--skin)"/><path d="M602 330v-92a44 44 0 0 1 88 0v92z" fill="var(--gain)"/><rect x="590" y="262" width="44" height="52" rx="4" fill="var(--bg)" stroke="var(--deep)" stroke-width="2"/>${X(5,i=>`<rect x="${594+i*7.6}" y="254" width="6" height="26" rx="2" fill="var(--goods)"/>`)}</g>
+<g class="i" id="iou"><path d="M560 74h140v48h-30l-14 16v-16h-96z" fill="var(--owed)"/><text x="630" y="95" text-anchor="middle" font-size="14" font-weight="600" fill="#231a00">Bu Siti: bayar nanti</text><text x="630" y="114" text-anchor="middle" font-size="16" font-weight="800" fill="#231a00">Rp25.000</text></g>
+<g class="i" id="home"><path d="M600 200l52-44 52 44v110h-104z" fill="var(--sky)" stroke="var(--deep)" stroke-width="4" stroke-linejoin="round"/><rect x="616" y="232" width="72" height="28" rx="4" fill="var(--money)"/><text x="652" y="252" text-anchor="middle" font-size="14" font-weight="800" fill="var(--bg)">Rp20.000</text><text x="652" y="288" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)">untuk rumah</text></g>
+<g><rect x="330" y="78" width="200" height="64" rx="10" fill="var(--gain)"/><text x="430" y="102" text-anchor="middle" font-size="15" font-weight="600" fill="var(--bg)">Untung hari ini</text><text x="430" y="128" text-anchor="middle" id="tGain" font-size="22" font-weight="800" fill="var(--bg)"></text></g>`;
+const show=()=>{const s=story[at];
+ $('say').textContent=T['learn_story_'+(at===story.length-1?'end':at)];$('at').textContent=fill(T.learn_step_of,at+1,story.length);
+ document.querySelectorAll('.b').forEach((b,i)=>b.classList.toggle('off',i>=s.stock/3000));
+ document.querySelectorAll('.n').forEach((n,i)=>n.classList.toggle('off',i>=s.money/5000));
+ $('tStock').textContent=s.stock/3000+' botol, modal '+rp(s.stock);$('tMoney').textContent='Laci: '+rp(s.money);$('tGain').textContent=rp(s.profit);
+ $('siti').classList.toggle('off',at!==3&&at!==4);$('iou').classList.toggle('off',!s.owed);$('home').classList.toggle('off',!s.taken);
+ const sum=s.money+s.stock+s.owed;$('haveSum').textContent=$('fromSum').textContent=rp(sum);
+ bar($('have'),[[s.money,'money'],[s.stock,'goods'],[s.owed,'owed']],130000);bar($('from'),[[100000-s.taken,'deep'],[s.profit,'gain']],130000);
+ $('back').disabled=!at;$('next').textContent=at===story.length-1?T.learn_again:T.learn_next};
+const go=d=>{at=(at+d+story.length)%story.length;show()};
+const stop=()=>{clearInterval(timer);timer=0;$('play').textContent='Putar sendiri'};
+$('next').onclick=()=>{stop();go(1)};$('back').onclick=()=>{stop();go(-1)};
+$('play').onclick=()=>{if(timer)return stop();if(at===story.length-1)at=0,show();$('play').textContent='Berhenti';timer=setInterval(()=>{go(1);if(at===story.length-1)stop()},5500)};
+show();
+
+const COST=9000,price=()=>{const p=+$('price').value,g=p-COST,n=g>0?Math.ceil(60000/g):0;$('priceOut').textContent=rp(p);
+ bar($('priceBar'),[[Math.min(p,COST),'goods'],[Math.abs(g),g<0?'bad':'gain']],18000);
+ $('priceSay').textContent=g>0?fill(T.learn_price_gain,rp(g),n):g?fill(T.learn_price_loss,rp(-g)):T.learn_price_zero;$('priceSay').style.color=g>0?'':'var(--bad)';
+ $('plates').innerHTML='<i></i>'.repeat(n)};
+$('price').oninput=price;price();
+
+const sold=()=>{const n=+$('sold').value,left=n*3000,r=left-600000;$('soldOut').textContent=fill(T.learn_portions,n);
+ bar($('soldBar'),[[Math.min(left,600000),'money'],[Math.max(r,0),'gain']],1200000);
+ $('soldSay').textContent=r<0?fill(T.learn_minimum_short,rp(left),rp(-r)):r?fill(T.learn_minimum_gain,rp(r)):T.learn_minimum_even};
+$('sold').oninput=sold;sold();
+
+const answers=['cost','personal','capital'],right=[1,0,2,1];let q=0;
+const ask=()=>{$('qAt').textContent=fill(T.learn_step_of,q+1,4);$('q').textContent=T['learn_quiz_'+(q+1)];$('why').textContent='';$('qNext').hidden=true;
+ $('pick').innerHTML=answers.map((a,i)=>`<button data-i="${i}">${T['learn_quiz_'+a]}</button>`).join('')};
+$('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const ok=+b.dataset.i===right[q];
+ $('pick').querySelectorAll('button').forEach(x=>x.classList.toggle('main',x===b));
+ $('why').textContent=ok?T.learn_quiz_right+' '+T['learn_quiz_'+(q+1)+'_why']:T.learn_quiz_wrong;$('qNext').hidden=!ok;$('qNext').textContent=q===3?T.learn_again:T.learn_next};
+$('qNext').onclick=()=>{q=(q+1)%4;ask()};ask();
+}
+</script>
+</body>
+</html>

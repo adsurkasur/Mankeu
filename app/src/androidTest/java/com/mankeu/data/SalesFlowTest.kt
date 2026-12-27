@@ -6,7 +6,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.mankeu.domain.BookMode
 import com.mankeu.domain.FinancialEventType
 import com.mankeu.domain.ProductMovementType
-import com.mankeu.domain.ProfitBasis
 import com.mankeu.domain.SaleStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -41,7 +40,6 @@ class SalesFlowTest {
         repo = FinanceRepository(db)
         val (b, p) = repo.createBusinessWithUnit("Keripik Bu Sri", "Umum")
         businessId = b
-        repo.setProfitBasis(businessId, ProfitBasis.ITEM_COST)
         projectId = p
         bookId = repo.books(p).first().single { it.mode == BookMode.REALIZATION.name }.id
         keripik = repo.saveProduct(p, null, ProductDraft(
@@ -79,7 +77,7 @@ class SalesFlowTest {
         val summary = repo.monthlySummary(bookId, java.time.YearMonth.from(day)).first()
         assertEquals(50_000L, summary.productionSpendRupiah)
         assertEquals(0L, summary.profitRupiah)
-        assertTrue(summary.profit.profitIncomplete)
+        assertTrue(summary.profit.estimated)
         assertEquals(1, summary.profit.uncertainExpenseCategoryCount)
     }
 
@@ -113,12 +111,12 @@ class SalesFlowTest {
         val id = repo.recordEvent(draft)
         val month = java.time.YearMonth.from(day)
         val before = repo.monthlySummary(bookId, month).first()
-        assertTrue(before.profit.profitIncomplete)
+        assertTrue(before.profit.estimated)
         assertEquals(1, before.profit.uncertainExpenseCategoryCount)
         repo.updateEvent(id, draft.copy(category = category.name, categoryId = category.id))
         val after = repo.monthlySummary(bookId, month).first()
         assertEquals(0, after.profit.uncertainExpenseCategoryCount)
-        assertFalse(after.profit.profitIncomplete)
+        assertFalse(after.profit.estimated)
         assertEquals(before.totalCashOutRupiah, after.totalCashOutRupiah)
         assertEquals(50_000L, after.productionSpendRupiah)
     }
@@ -409,9 +407,6 @@ class SalesFlowTest {
         assertEquals(-310_000L, october.profitRupiah)
         assertEquals(listOf(5_380_000L, 50_000L, 4_440_000L, 1_200_000L, 100_000L, 5_200_000L, 760_000L),
             october.let { listOf(it.salesRupiah, it.otherIncomeRupiah, it.hppRupiah, it.fixedCostRupiah, it.depreciationRupiah, it.productionSpendRupiah, it.productionVarianceRupiah) })
-        val card = com.mankeu.domain.ActualBepCalculator.analyse(PlanAssembly.products(repo.products(projectId).first(), emptyMap()), PlanAssembly.actualMonth(october, repo.products(projectId).first()))
-        assertEquals(-310_000L, card.profitRupiah)
-        assertQty(740, card.unitsSold.getValue(keripik).multiply(BigDecimal(40))) // 500 bungkus + 6 dus, in dus
 
         // The whole book, seen in October 2026: September adds one month of depreciation (review m-4: the month is pinned).
         val wear = 200_000L
@@ -446,7 +441,6 @@ class SalesFlowTest {
         assertEquals(october, m.profit)
         assertEquals(listOf(-310_000L, 4_440_000L, 1_300_000L, 5_200_000L, 760_000L), listOf(m.profitRupiah, m.hppRupiah, m.otherCostRupiah, m.productionSpendRupiah, m.productionVarianceRupiah))
         assertEquals(listOf(2_050_000L, 6_200_000L, s.cashBalanceRupiah, s.receivableRupiah, s.payableRupiah), listOf(m.moneyInRupiah, m.moneyOutRupiah, m.cashOnHandRupiah, m.receivableRupiah, m.payableRupiah))
-        assertEquals(m.profitRupiah, card.profitRupiah)
         assertEquals(m, exported.month)
         assertEquals(listOf(9, 10), october2026.monthlySummaries(bookId).first().map { it.month.monthValue })
         assertEquals(m, october2026.monthlySummaries(bookId).first().last())

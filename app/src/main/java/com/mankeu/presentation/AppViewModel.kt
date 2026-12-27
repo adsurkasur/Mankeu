@@ -8,8 +8,6 @@ import com.mankeu.data.ContactEntity
 import com.mankeu.data.PayableRecord
 import com.mankeu.data.SaleDraft
 import com.mankeu.data.SaleRecord
-import com.mankeu.domain.ActualBepCalculator
-import com.mankeu.domain.ActualMonthAnalysis
 import com.mankeu.domain.CostNature
 import com.mankeu.domain.HppChange
 import com.mankeu.domain.ProductCosting
@@ -41,7 +39,6 @@ import com.mankeu.data.WorkspaceSelection
 import com.mankeu.data.CategoryTotalRow
 import com.mankeu.domain.StockItem
 import com.mankeu.domain.StockMovementType
-import com.mankeu.domain.CashFlowRecord
 import com.mankeu.domain.BookMode
 import com.mankeu.domain.sha256Hex
 import com.mankeu.domain.CategoryRole
@@ -89,6 +86,9 @@ private val EMPTY_SUMMARY = PostingReportCalculator.calculate(emptyList())
 data class AppUiState(
     val businesses: List<BusinessEntity> = emptyList(),
     val projects: List<ProjectEntity> = emptyList(),
+    /** Put away, not gone: Kelola usaha lists them with "Buka lagi". */
+    val archivedBusinesses: List<BusinessEntity> = emptyList(),
+    val archivedProjects: List<ProjectEntity> = emptyList(),
     val books: List<BookEntity> = emptyList(),
     val categories: List<CategoryEntity> = emptyList(),
     val budgetItems: List<BudgetItemEntity> = emptyList(),
@@ -104,8 +104,7 @@ data class AppUiState(
     val ledgerHasEarlier: Boolean = false,
     val ledgerLoadedRows: Int = 0,
     val ledgerSupplierPaidRupiah: Map<String, Long>? = null,
-    /** Narrow rows behind the cash-flow schedule, and category totals summed by the database. */
-    val cashFlowRecords: List<CashFlowRecord> = emptyList(),
+    /** Spending per category and month, summed by the database. */
     val categoryTotals: List<CategoryTotalRow> = emptyList(),
     val stockItems: List<StockItem> = emptyList(),
     val summary: FinancialSummary = EMPTY_SUMMARY,
@@ -120,8 +119,6 @@ data class AppUiState(
     val products: List<ProductRecord> = emptyList(),
     val planItems: List<BudgetItemEntity> = emptyList(),
     val plan: PlanAnalysis? = null,
-    /** "Status BEP bulan ini" from the Realisasi book; null until there is anything to say. */
-    val actualMonth: ActualMonthAnalysis? = null,
     val notices: List<ImportNoticeEntity> = emptyList(),
     val importBatches: List<ImportBatchEntity> = emptyList(),
     /**
@@ -300,9 +297,6 @@ class AppViewModel(
     private val eventCount = selectedBookId.flatMapLatest { id ->
         id?.let(repository::eventCount) ?: flowOf(0)
     }.stateIn(viewModelScope, KeepWarm, 0)
-    private val cashFlowRecords = selectedBookId.flatMapLatest { id ->
-        id?.let(repository::cashFlowRecords) ?: flowOf(emptyList())
-    }.stateIn(viewModelScope, KeepWarm, emptyList())
     private val categoryTotals = selectedBookId.flatMapLatest { id ->
         id?.let(repository::categoryTotals) ?: flowOf(emptyList())
     }.stateIn(viewModelScope, KeepWarm, emptyList())
@@ -338,14 +332,11 @@ class AppViewModel(
         val project = projectRows.firstOrNull { it.id == projectId }
         val plan = if (productRows.isEmpty() && lines.isEmpty()) null
         else PlanCalculator.analyse(PlanAssembly.planInputs(project, productRows, lines, categoryRows, LocalDate.now(), prices))
-        Triple(productRows to prices, lines, plan)
+        Triple(productRows, lines, plan)
     }
-    private val planAndActual = combine(planContent, thisMonth) { (priced, lines, plan), month ->
-        val (productRows, prices) = priced
-        // The BEP card reads the same MonthlySummary as Beranda and Laporan (U2).
-        val actual = month?.let { ActualBepCalculator.analyse(PlanAssembly.products(productRows, prices), PlanAssembly.actualMonth(it.profit, productRows)) }
-        PlanContent(productRows, lines, plan, actual, month)
-    }.stateIn(viewModelScope, KeepWarm, PlanContent(emptyList(), emptyList(), null, null, null))
+    private val planAndActual = combine(planContent, thisMonth) { (productRows, lines, plan), month ->
+        PlanContent(productRows, lines, plan, month)
+    }.stateIn(viewModelScope, KeepWarm, PlanContent(emptyList(), emptyList(), null, null))
     private val importBatches = selectedProjectId.flatMapLatest { id ->
         id?.let(repository::importBatches) ?: flowOf(emptyList())
     }.stateIn(viewModelScope, KeepWarm, emptyList())
@@ -358,9 +349,10 @@ class AppViewModel(
         items.firstOrNull { it.mode == BookMode.REALIZATION.name }?.id?.let(repository::recordedMonthCount) ?: flowOf(0)
     }.map { it.coerceAtLeast(1) }
 
-    private val scopeContent = combine(businesses, projects, books, categories) {
-            businessItems, projectItems, bookItems, categoryItems ->
-        ScopeContent(businessItems, projectItems, bookItems, categoryItems)
+    private val archived = combine(repository.archivedBusinesses, repository.archivedProjects) { b, p -> b to p }
+    private val scopeContent = combine(businesses, projects, books, categories, archived) {
+            businessItems, projectItems, bookItems, categoryItems, archivedItems ->
+        ScopeContent(businessItems, projectItems, bookItems, categoryItems, archivedItems)
     }
     private val financeContent = combine(events, budgetItems, stockItems, summary, planAndActual) {
             eventItems, budgetItemItems, stockItemItems, calculatedSummary, planState ->
@@ -369,8 +361,8 @@ class AppViewModel(
     // `combine` only has typed overloads up to five flows, and the top-level state needs six
     // groups, so the ledger aggregates ride along with the finance content rather than pushing the
     // whole thing onto the untyped vararg overload.
-    private val ledgerAggregates = combine(eventCount, cashFlowRecords, categoryTotals) { count, records, totals ->
-        LedgerAggregates(count, records, totals)
+    private val ledgerAggregates = combine(eventCount, categoryTotals) { count, totals ->
+        LedgerAggregates(count, totals)
     }
     private val financeAndAggregates = combine(financeContent, ledgerAggregates) { finance, aggregates ->
         finance to aggregates
@@ -406,6 +398,8 @@ class AppViewModel(
         AppUiState(
             businesses = scope.businesses,
             projects = scope.projects,
+            archivedBusinesses = scope.archived.first,
+            archivedProjects = scope.archived.second.filter { it.businessId == selection.businessId },
             books = scope.books,
             categories = scope.categories,
             budgetItems = finance.budgetItems,
@@ -414,7 +408,6 @@ class AppViewModel(
             selectedBookId = selection.bookId,
             events = finance.events,
             eventCount = aggregates.eventCount,
-            cashFlowRecords = aggregates.cashFlowRecords,
             categoryTotals = aggregates.categoryTotals,
             stockItems = finance.stockItems,
             summary = finance.summary,
@@ -424,7 +417,6 @@ class AppViewModel(
             products = finance.plan.products,
             planItems = finance.plan.planItems,
             plan = finance.plan.plan,
-            actualMonth = finance.plan.actualMonth,
             // A unit with a plan reports Proyeksi from the plan, on every screen (F-04).
             projectionSummary = finance.plan.plan?.summary ?: comparison.projection,
             notices = audit.notices,
@@ -639,6 +631,18 @@ class AppViewModel(
                 )
             }
             .onFailure { message.value = UiText.fromError(it, R.string.msg_project_archive_failed) }
+    }
+
+    fun restoreBusiness(id: String) = mutating {
+        runCatching { repository.restoreBusiness(id) }
+            .onSuccess { message.value = UiText.of(R.string.msg_scope_restored) }
+            .onFailure { message.value = UiText.fromError(it, R.string.msg_scope_restore_failed) }
+    }
+
+    fun restoreProject(id: String) = mutating {
+        runCatching { repository.restoreProject(id) }
+            .onSuccess { message.value = UiText.of(R.string.msg_scope_restored) }
+            .onFailure { message.value = UiText.fromError(it, R.string.msg_scope_restore_failed) }
     }
 
     fun createCategory(name: String, role: CategoryRole) = mutating {
@@ -1120,7 +1124,7 @@ class AppViewModel(
                 selectedProjectId.value = selection.projectId
                 // A restore replaces everything and asks for a full snapshot; send it (DEC-024).
                 scheduleSync(delayMillis = 0)
-                TransferUiState.Success(UiText.of(R.string.msg_restore_ok, restored.rowCount, restored.tableCount))
+                TransferUiState.Success(UiText.of(R.string.msg_restore_ok))
             },
             onFailure = { TransferUiState.Failure(UiText.fromError(it, R.string.msg_restore_failed)) },
         )
@@ -1273,11 +1277,11 @@ class AppViewModel(
         val projects: List<ProjectEntity>,
         val books: List<BookEntity>,
         val categories: List<CategoryEntity>,
+        val archived: Pair<List<BusinessEntity>, List<ProjectEntity>>,
     )
 
     private data class LedgerAggregates(
         val eventCount: Int,
-        val cashFlowRecords: List<CashFlowRecord>,
         val categoryTotals: List<CategoryTotalRow>,
     )
 
@@ -1293,7 +1297,6 @@ class AppViewModel(
         val products: List<ProductRecord>,
         val planItems: List<BudgetItemEntity>,
         val plan: PlanAnalysis?,
-        val actualMonth: ActualMonthAnalysis?,
         val thisMonth: com.mankeu.domain.MonthlySummary?,
     )
 

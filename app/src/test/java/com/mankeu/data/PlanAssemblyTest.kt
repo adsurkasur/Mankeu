@@ -1,6 +1,5 @@
 package com.mankeu.data
 
-import com.mankeu.domain.ActualBepCalculator
 import com.mankeu.domain.CategoryRole
 import com.mankeu.domain.PlanCalculator
 import com.mankeu.domain.ProfitAsset
@@ -136,54 +135,5 @@ class PlanAssemblyTest {
             startDateEpochDay = LocalDate.of(2026, 2, 1).toEpochDay(), endDateEpochDay = LocalDate.of(2026, 4, 30).toEpochDay(),
         )
         assertEquals(listOf(YearMonth.of(2026, 2), YearMonth.of(2026, 3), YearMonth.of(2026, 4)), PlanAssembly.months(project, emptyList(), today))
-    }
-
-    @Test
-    fun `actual month reads note revenue and HPP, fixed and variable spend and depreciates assets`() {
-        val day = LocalDate.of(2026, 11, 3)
-        val record = kopi.copy(sales = listOf(ProductSaleRow("l1", "kopi", "500", "cup", day.toEpochDay(), 0, "1")))
-        val inputs = ProfitInputs(
-            sales = listOf(ProfitSale(day, 5_000_000, 2_500_000, false)),
-            otherIncome = listOf(day to 2_000_000L),
-            expenses = listOf(
-                ProfitExpense(day, 2_000_000, includedInHpp = false),
-                ProfitExpense(day, 3_500_000, includedInHpp = true),
-                // F2-8: transport is variable but not counted in HPP, so it is a cost of the month.
-                ProfitExpense(day, 300_000, includedInHpp = false, variable = true),
-            ),
-            assets = listOf(ProfitAsset(LocalDate.of(2026, 10, 1), 12_000_000, 24)),
-        )
-
-        val actual = PlanAssembly.actualMonth(inputs.month(YearMonth.of(2026, 11)), listOf(record))
-        val result = ActualBepCalculator.analyse(PlanAssembly.products(listOf(kopi), emptyMap()), actual)
-
-        assertEquals(7_000_000L, actual.revenueRupiah)
-        assertEquals(2_000_000L, actual.unattributedRevenueRupiah)
-        assertEquals(2_500_000L, actual.hppRupiah)
-        assertEquals(3_500_000L, actual.variableSpendRupiah)
-        assertEquals(BigDecimal("500"), actual.unitsSold["kopi"])
-        assertEquals(500_000L, actual.depreciationRupiah)
-        // 500 named + 200 inferred from Rp2 jt at the planned mix = 700 cups.
-        assertEquals(BigDecimal("700.000"), result.unitsSold["kopi"])
-        assertEquals(2_500_000L, result.fixedCostRupiah)
-        assertEquals(300_000L, actual.otherVariableCostRupiah)
-        assertEquals(7_000_000L - 2_500_000L - 2_500_000L - 300_000L, result.profitRupiah)
-    }
-
-    @Test fun `units sold are counted in the main sale unit from note lines`() {
-        val day = LocalDate.of(2026, 10, 5).toEpochDay()
-        val record = ProductRecord(
-            ProductEntity("k", "p", "Keripik", "bungkus", batchYieldText = "400", createdAtEpochMillis = 0),
-            listOf(ProductUnitEntity("dus", "k", "dus", "40", 300_000, 0), ProductUnitEntity("bks", "k", "bungkus", "1", 8_000, 1)),
-            emptyList(),
-            sales = listOf(
-                ProductSaleRow("1", "k", "2", "dus", day, 0, "40"),
-                // Sold through a consignment: still a sale this month.
-                ProductSaleRow("2", "k", "40", "bungkus", day, 0, "1", consignmentId = "c"),
-                ProductSaleRow("3", "k", "99", "dus", LocalDate.of(2026, 9, 30).toEpochDay(), 0, "40"),
-            ),
-        )
-        val actual = PlanAssembly.actualMonth(ProfitInputs(emptyList(), emptyList(), emptyList(), emptyList()).month(YearMonth.of(2026, 10)), listOf(record))
-        assertEquals(0, BigDecimal(3).compareTo(actual.unitsSold.getValue("k")))
     }
 }

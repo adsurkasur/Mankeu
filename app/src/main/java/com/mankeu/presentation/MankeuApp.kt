@@ -212,6 +212,8 @@ fun MankeuApp(
     var moneyMode by rememberSaveable { mutableStateOf(MoneyFormMode.PURCHASE) }
     var moneyEditId by rememberSaveable { mutableStateOf<String?>(null) }
     var moneyPrefill by rememberSaveable { mutableStateOf<Pair<String, String>?>(null) }
+    // "Cocokkan uang": the gap the new record explains; negative = money out.
+    var moneyAmount by rememberSaveable { mutableStateOf<Long?>(null) }
     var overlay by rememberSaveable { mutableStateOf(Overlay.NONE) }
     // A sheet, not a route: ModalBottomSheet handles its own back press and scrim.
     var manageScope by rememberSaveable { mutableStateOf(false) }
@@ -258,11 +260,14 @@ fun MankeuApp(
         moneyMode = mode
         moneyEditId = editId
         moneyPrefill = prefill
+        moneyAmount = null
         overlay = Overlay.MONEY_FORM
     }
     val openMoney: (MoneyFormMode) -> Unit = { openMoneyForm(it, null, null) }
     // The purchase of traded goods being corrected: it carries stock, so it has its own sheet.
     var tradeEditId by rememberSaveable { mutableStateOf<String?>(null) }
+    // Goods for resale picked in Belanja (U6): the purchase form of that product.
+    var tradeBuyId by rememberSaveable { mutableStateOf<String?>(null) }
     val tradedIn: (String) -> ProductRecord? = { id -> state.products.firstOrNull { p -> p.history.any { it.id == id && it.type == ProductMovementType.PURCHASE } } }
     val editMoney: (MoneyEvent) -> Unit = {
         if (tradedIn(it.id) != null) tradeEditId = it.id else openMoneyForm(moneyFormModeFor(it, state.categories), it.id, null)
@@ -712,6 +717,8 @@ fun MankeuApp(
                                         onCreateCategory = viewModel::createCategory,
                                         snackbarHost = snackbarHost,
                                         onDelete = existing?.let { event -> { viewModel.deleteTransaction(event.id) { overlay = Overlay.NONE } } },
+                                        prefillAmount = moneyAmount,
+                                        onPickTraded = { tradeBuyId = it; overlay = Overlay.NONE },
                                     )
                                 }
 
@@ -846,6 +853,8 @@ fun MankeuApp(
                                                     onOpenContact = openContacts,
                                                     onOpenCustomer = openCustomer,
                                                     onOpenBackup = { dataFocus = DataFocus.BACKUP; overlay = Overlay.DATA },
+                                                onRecordGap = { mode, gap -> openMoney(mode); moneyAmount = gap },
+                                                onExport = { dataFocus = DataFocus.NONE; overlay = Overlay.DATA },
                                                     onEditMoney = editMoney,
                                                     onBuyMaterial = buyMaterial,
                                                     expanded = true,
@@ -887,6 +896,8 @@ fun MankeuApp(
                                                 onOpenContact = openContacts,
                                                 onOpenCustomer = openCustomer,
                                                 onOpenBackup = { dataFocus = DataFocus.BACKUP; overlay = Overlay.DATA },
+                                                onRecordGap = { mode, gap -> openMoney(mode); moneyAmount = gap },
+                                                onExport = { dataFocus = DataFocus.NONE; overlay = Overlay.DATA },
                                                 onEditMoney = editMoney,
                                                 onBuyMaterial = buyMaterial,
                                                 expanded = false,
@@ -922,6 +933,8 @@ fun MankeuApp(
                         onRemoveBusiness = viewModel::removeBusiness,
                         onUpdateProject = viewModel::updateProjectDetails,
                         onRemoveProject = viewModel::removeProject,
+                        onRestoreBusiness = viewModel::restoreBusiness,
+                        onRestoreProject = viewModel::restoreProject,
                     )
                 }
 
@@ -939,6 +952,12 @@ fun MankeuApp(
                     ProductionSheet(record, state.stockItems, onDismiss = { produceId = null }) { batches, date ->
                         viewModel.recordProduction(record.product.id, batches, date)
                         produceId = null
+                    }
+                }
+
+                state.products.firstOrNull { it.product.id == tradeBuyId }?.let { record ->
+                    TradePurchaseSheet(record, onDismiss = { tradeBuyId = null }) { quantity, amount, date ->
+                        viewModel.recordTradePurchase(record.product.id, quantity, amount, date) { tradeBuyId = null }
                     }
                 }
 
@@ -1384,6 +1403,8 @@ private fun ScreenContent(
     onOpenContact: (String) -> Unit,
     onOpenCustomer: (String) -> Unit,
     onOpenBackup: () -> Unit,
+    onRecordGap: (MoneyFormMode, Long) -> Unit,
+    onExport: () -> Unit,
     onEditMoney: (MoneyEvent) -> Unit,
     onBuyMaterial: (String, java.math.BigDecimal) -> Unit = { _, _ -> },
     expanded: Boolean,
@@ -1415,6 +1436,7 @@ private fun ScreenContent(
                     onOpenContact = onOpenContact,
                     onOpenCustomer = onOpenCustomer,
                     onOpenBackup = onOpenBackup,
+                    onRecordGap = onRecordGap,
                     expanded = expanded,
                 )
                 Destination.PRODUCTS -> ProductsScreen(
@@ -1449,6 +1471,8 @@ private fun ScreenContent(
                 Destination.REPORTS -> ReportsScreen(
                     state = state,
                     onRecordTransaction = { onNavigate(Destination.ENTRY) },
+                    onOpenProducts = { onNavigate(Destination.PRODUCTS) },
+                    onExport = onExport,
                 )
             }
         }

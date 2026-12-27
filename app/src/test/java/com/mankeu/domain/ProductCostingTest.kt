@@ -28,11 +28,31 @@ class ProductCostingTest {
     )
     private val prices = mapOf("singkong" to 30_000L, "minyak" to 25_000L)
 
-    @Test fun `unit cost uses the recipe before purchase or manual cost for every item kind`() {
+    @Test fun `a recipe decides the cost for every kind, whatever else is filled in`() {
         for (kind in ItemKind.entries) {
-            val result = ProductCosting.unitCost(keripik.copy(kind = kind, manualCostRupiah = 5_000), prices, 13_000)
-            assertEquals(UnitCostResult(6_000, true, UnitCostSource.RECIPE), result)
+            val cost = ProductCosting.cost(keripik.copy(kind = kind, manualCostRupiah = 5_000, lastPurchaseCost = qty("13000")), prices)
+            assertEquals(6_000L to true, cost.hppPerBaseUnitRupiah to cost.complete)
         }
+    }
+
+    /** DEC-059: one answer to "what does it cost me", also for things without a recipe. */
+    @Test fun `without a recipe each kind takes its cost from where the owner knows it`() {
+        val plain = keripik.copy(recipe = emptyList())
+        fun cost(kind: ItemKind, manual: Long? = null, bought: String? = null) =
+            ProductCosting.cost(plain.copy(kind = kind, manualCostRupiah = manual, lastPurchaseCost = bought?.let(::qty)), emptyMap()).let { it.hppPerBaseUnitRupiah.takeIf { _ -> it.complete } }
+        assertEquals("traded: the latest purchase", 13_000L, cost(ItemKind.TRADED, manual = 5_000, bought = "13000"))
+        assertEquals("traded, never bought", null, cost(ItemKind.TRADED, manual = 5_000))
+        assertEquals("made: the owner's own figure", 5_000L, cost(ItemKind.MADE, manual = 5_000, bought = "13000"))
+        assertEquals("made, nothing filled in", null, cost(ItemKind.MADE))
+        assertEquals("a service uses up nothing unless told", 0L, cost(ItemKind.SERVICE))
+        assertEquals("a service with materials", 5_000L, cost(ItemKind.SERVICE, manual = 5_000))
+        assertEquals("zero is an answer", 0L, cost(ItemKind.MADE, manual = 0))
+    }
+
+    @Test fun `a cost without a recipe scales to the sale unit and rounds once`() {
+        val product = keripik.copy(kind = ItemKind.TRADED, recipe = emptyList(), lastPurchaseCost = qty("333.3333333333"))
+        assertEquals(listOf(333L, 13_333L), ProductCosting.cost(product, emptyMap()).perSaleUnit.map { it.hppRupiah })
+        assertEquals(13_333L, ProductCosting.hpp(product, emptyMap(), qty("40")))
     }
 
     @Test fun `batch loss reduces net yield and each sale unit rounds only at the end`() {
@@ -41,58 +61,13 @@ class ProductCostingTest {
         assertEquals(2_400_000L, cost.batchCostRupiah)
         assertEquals(6_316L, cost.hppPerBaseUnitRupiah)
         assertEquals(listOf(6_316L, 252_632L), cost.perSaleUnit.map { it.hppRupiah })
-        assertEquals(UnitCostResult(6_316, true, UnitCostSource.RECIPE), ProductCosting.unitCost(product, prices))
-    }
-
-    @Test fun `traded item uses last purchase cost before manual cost`() {
-        val product = keripik.copy(kind = ItemKind.TRADED, recipe = emptyList(), manualCostRupiah = 5_000)
-        assertEquals(UnitCostResult(13_000, true, UnitCostSource.LAST_PURCHASE), ProductCosting.unitCost(product, emptyMap(), 13_000))
-    }
-
-    @Test fun `manual unit cost is available for every kind without a recipe or eligible purchase`() {
-        for (kind in ItemKind.entries) {
-            val product = keripik.copy(kind = kind, recipe = emptyList(), manualCostRupiah = 5_000)
-            val purchase = if (kind == ItemKind.TRADED) null else 13_000L
-            assertEquals(UnitCostResult(5_000, true, UnitCostSource.MANUAL), ProductCosting.unitCost(product, emptyMap(), purchase))
-        }
-    }
-
-    @Test fun `no recipe purchase or manual cost means unknown rather than a known zero`() {
-        for (kind in ItemKind.entries) {
-            val product = keripik.copy(kind = kind, recipe = emptyList())
-            assertEquals(UnitCostResult(0, false, UnitCostSource.UNKNOWN), ProductCosting.unitCost(product, emptyMap()))
-        }
-    }
-
-    @Test fun `made and service items do not use the last purchase fallback`() {
-        for (kind in listOf(ItemKind.MADE, ItemKind.SERVICE)) {
-            val product = keripik.copy(kind = kind, recipe = emptyList())
-            assertEquals(UnitCostResult(0, false, UnitCostSource.UNKNOWN), ProductCosting.unitCost(product, emptyMap(), 13_000))
-        }
-    }
-
-    @Test fun `incomplete recipe keeps its partial cost unknown without falling back`() {
-        val product = keripik.copy(kind = ItemKind.TRADED, manualCostRupiah = 5_000)
-        val result = ProductCosting.unitCost(product, mapOf("singkong" to 30_000L), 13_000)
-        assertEquals(UnitCostResult(4_750, false, UnitCostSource.RECIPE), result)
-    }
-
-    @Test fun `entirely unpriced recipe is unknown even when a manual cost exists`() {
-        val product = keripik.copy(recipe = listOf(RecipeLine("Missing material", "missing", qty("1"))), manualCostRupiah = 5_000)
-        assertEquals(UnitCostResult(0, false, UnitCostSource.RECIPE), ProductCosting.unitCost(product, emptyMap()))
     }
 
     @Test fun `loss equal to or greater than batch yield is rejected with an explanation`() {
         for (loss in listOf("400", "401")) {
-            val product = keripik.copy(batchLoss = qty(loss))
-            for (calculate in listOf<() -> Any>(
-                { ProductCosting.cost(product, prices) },
-                { ProductCosting.unitCost(product, prices) },
-            )) {
-                val failure = runCatching(calculate).exceptionOrNull()
-                assertTrue("Expected a validation error for loss $loss", failure is IllegalArgumentException)
-                assertTrue("Expected an explanation for loss $loss", !failure?.message.isNullOrBlank())
-            }
+            val failure = runCatching { ProductCosting.cost(keripik.copy(batchLoss = qty(loss)), prices) }.exceptionOrNull()
+            assertTrue("Expected a validation error for loss $loss", failure is IllegalArgumentException)
+            assertTrue("Expected an explanation for loss $loss", !failure?.message.isNullOrBlank())
         }
     }
 
@@ -105,7 +80,6 @@ class ProductCostingTest {
         val cost = ProductCosting.cost(product, emptyMap())
         assertEquals(333L, cost.hppPerBaseUnitRupiah)
         assertEquals(667L, cost.perSaleUnit.single().hppRupiah)
-        assertEquals(UnitCostResult(333, true, UnitCostSource.RECIPE), ProductCosting.unitCost(product, emptyMap()))
     }
 
     @Test fun `a positive net yield smaller than one base unit remains valid`() {
@@ -113,53 +87,35 @@ class ProductCostingTest {
             batchYield = qty("0.02"), batchLoss = qty("0.01"),
             recipe = listOf(RecipeLine("Batch cost", amountRupiah = 1)),
         )
-        assertEquals(UnitCostResult(100, true, UnitCostSource.RECIPE), ProductCosting.unitCost(product, emptyMap()))
+        assertEquals(100L, ProductCosting.cost(product, emptyMap()).hppPerBaseUnitRupiah)
     }
 
-    @Test fun `negative loss and nonpositive batch yield are rejected even without a recipe`() {
+    @Test fun `negative loss, nonpositive batch yield and negative cost are rejected even without a recipe`() {
         val invalid = listOf(
             keripik.copy(batchLoss = qty("-1")),
             keripik.copy(batchYield = BigDecimal.ZERO),
             keripik.copy(batchYield = qty("-1")),
             keripik.copy(recipe = emptyList(), batchLoss = qty("400"), manualCostRupiah = 5_000),
+            keripik.copy(recipe = emptyList(), manualCostRupiah = -1),
         )
         for (product in invalid) {
-            val failure = runCatching { ProductCosting.unitCost(product, prices) }.exceptionOrNull()
+            val failure = runCatching { ProductCosting.cost(product, prices) }.exceptionOrNull()
             assertTrue("Expected a validation error for $product", failure is IllegalArgumentException)
             assertTrue("Expected a validation explanation", !failure?.message.isNullOrBlank())
-        }
-        assertTrue(runCatching { ProductCosting.cost(keripik.copy(batchLoss = qty("-1")), prices) }.exceptionOrNull() is IllegalArgumentException)
-    }
-
-    @Test fun `explicit zero manual or purchase cost is known and retains its source`() {
-        val product = keripik.copy(kind = ItemKind.TRADED, recipe = emptyList(), manualCostRupiah = 0)
-        assertEquals(UnitCostResult(0, true, UnitCostSource.MANUAL), ProductCosting.unitCost(product, emptyMap()))
-        assertEquals(UnitCostResult(0, true, UnitCostSource.LAST_PURCHASE), ProductCosting.unitCost(product, emptyMap(), 0))
-    }
-
-    @Test fun `negative manual or purchase unit costs are rejected with an explanation`() {
-        val product = keripik.copy(kind = ItemKind.TRADED, recipe = emptyList())
-        for (calculate in listOf<() -> UnitCostResult>(
-            { ProductCosting.unitCost(product.copy(manualCostRupiah = -1), emptyMap()) },
-            { ProductCosting.unitCost(product, emptyMap(), -1) },
-        )) {
-            val failure = runCatching(calculate).exceptionOrNull()
-            assertTrue(failure is IllegalArgumentException)
-            assertTrue(!failure?.message.isNullOrBlank())
         }
     }
 
     @Test fun `large integer rupiah costs keep exact precision through every source`() {
         val amount = 9_007_199_254_740_993L
         val product = keripik.copy(
-            kind = ItemKind.TRADED, batchYield = BigDecimal.ONE,
-            recipe = listOf(RecipeLine("Batch cost", amountRupiah = amount)),
+            batchYield = BigDecimal.ONE, recipe = listOf(RecipeLine("Batch cost", amountRupiah = amount)),
             saleUnits = listOf(SaleUnit("one", "one", BigDecimal.ONE, amount)),
         )
-        assertEquals(UnitCostResult(amount, true, UnitCostSource.RECIPE), ProductCosting.unitCost(product, emptyMap()))
-        assertEquals(amount, ProductCosting.cost(product, emptyMap()).perSaleUnit.single().hppRupiah)
-        assertEquals(UnitCostResult(amount, true, UnitCostSource.LAST_PURCHASE), ProductCosting.unitCost(product.copy(recipe = emptyList()), emptyMap(), amount))
-        assertEquals(UnitCostResult(amount, true, UnitCostSource.MANUAL), ProductCosting.unitCost(product.copy(recipe = emptyList(), manualCostRupiah = amount), emptyMap()))
+        val sources = listOf(
+            product, product.copy(recipe = emptyList(), manualCostRupiah = amount),
+            product.copy(kind = ItemKind.TRADED, recipe = emptyList(), lastPurchaseCost = BigDecimal.valueOf(amount)),
+        )
+        for (source in sources) assertEquals(amount, ProductCosting.cost(source, emptyMap()).perSaleUnit.single().hppRupiah)
     }
 
     @Test fun `keripik golden - HPP per bungkus and per dus without manual division`() {

@@ -34,9 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mankeu.R
-import com.mankeu.presentation.incompleteWarningResource
-import com.mankeu.data.ProductRecord
-import com.mankeu.domain.ActualMonthAnalysis
 import com.mankeu.domain.PlanAnalysis
 import com.mankeu.presentation.LocalMankeuSemanticColors
 import com.mankeu.presentation.LocalMotion
@@ -45,11 +42,8 @@ import com.mankeu.presentation.toRupiah
 import java.math.BigDecimal
 
 /**
- * The business plan's answers (DEC-014), shared by Beranda and Laporan so the two never drift.
- *
- * [PlanFeasibilityCard] answers "will this cover its costs?" at a glance; [PlanBreakdownCard] is
- * the itemised monthly table in the lecturer's benchmark format, for checking the arithmetic;
- * [ActualMonthCard] is the same question asked of this month's Realisasi.
+ * The business plan's answers (DEC-014): [PlanFeasibilityCard] answers "will this cover its costs?" at a glance.
+ * The itemised table in the lecturer's benchmark format is the Kelayakan sheet of the Excel export.
  */
 
 enum class FeasibilityStatus { FEASIBLE, WATCH, NOT_FEASIBLE, UNKNOWN }
@@ -170,8 +164,6 @@ private fun CardHeader(title: String, status: FeasibilityStatus) {
 private fun progressTo(revenue: Long, breakEven: Long?): Float =
     if (breakEven == null || breakEven <= 0) 0f else (revenue.toFloat() / breakEven.toFloat())
 
-private fun ratioText(ratio: BigDecimal?, undefined: String) = ratio?.toDisplayQuantity() ?: undefined
-
 /** The plan at a glance: status, monthly break-even against the target, profit and capital need. */
 @Composable
 fun PlanFeasibilityCard(plan: PlanAnalysis, modifier: Modifier = Modifier, onOpenPlan: (() -> Unit)? = null) {
@@ -227,11 +219,10 @@ fun PlanFeasibilityCard(plan: PlanAnalysis, modifier: Modifier = Modifier, onOpe
             }
             HorizontalDivider()
             ReportRow(stringResource(R.string.plan_profit_month), plan.profitRupiah, emphasized = true)
-            Text(
-                stringResource(R.string.feasibility_rc_caption, ratioText(plan.revenueCostRatio, undefined)) + "  ·  " +
-                    stringResource(R.string.feasibility_bcr_caption, ratioText(plan.benefitCostRatio, undefined)),
-                fontWeight = FontWeight.Bold,
-            )
+            // The R/C ratio in money; the ratios themselves are on the Kelayakan sheet of the Excel export.
+            if (plan.totalCostRupiah > 0) {
+                Text(stringResource(R.string.feasibility_rc_caption, (plan.revenueRupiah * 10_000 / plan.totalCostRupiah).toRupiah()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (plan.capitalNeedRupiah > 0) {
                 ReportRow(stringResource(R.string.plan_capital_need), plan.capitalNeedRupiah, highlightNegative = false)
                 ReportRow(stringResource(R.string.plan_capital_planned), plan.plannedCapitalRupiah, highlightNegative = false)
@@ -242,169 +233,6 @@ fun PlanFeasibilityCard(plan: PlanAnalysis, modifier: Modifier = Modifier, onOpe
                 FilledTonalButton(onClick = onOpenPlan, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.plan_open))
                 }
-            }
-        }
-    }
-}
-
-/**
- * The plan's monthly cost and revenue, itemised the way the lecturer's benchmark lays it out:
- * each fixed cost, one-off costs spread over the period, depreciation, then variable cost,
- * total cost, revenue, profit, R/C and B/C, and each product's unit economics.
- */
-@Composable
-fun PlanBreakdownCard(plan: PlanAnalysis, modifier: Modifier = Modifier) {
-    if (plan.costIncomplete) {
-        ReportCard(stringResource(R.string.plan_breakdown_title), modifier) {
-            Text(stringResource(R.string.plan_cost_incomplete), color = MaterialTheme.colorScheme.error)
-        }
-        return
-    }
-    val undefined = stringResource(R.string.reports_undefined)
-    ReportCard(stringResource(R.string.plan_breakdown_title), modifier) {
-        Text(stringResource(R.string.plan_fixed_header), fontWeight = FontWeight.Bold)
-        plan.fixedCost.recurring.forEach { (name, amount) -> ReportRow(name, amount, highlightNegative = false) }
-        plan.fixedCost.oneOffSpread.forEach { (name, amount) ->
-            ReportRow(stringResource(R.string.plan_oneoff_spread, name), amount, highlightNegative = false)
-        }
-        plan.fixedCost.depreciation.forEach { (name, amount) ->
-            ReportRow(stringResource(R.string.plan_depreciation, name), amount, highlightNegative = false)
-        }
-        ReportRow(stringResource(R.string.plan_fixed_total), plan.fixedCost.totalRupiah, emphasized = true)
-        if (plan.breakEvenBaseRupiah != plan.fixedCost.totalRupiah) {
-            ReportRow(stringResource(R.string.plan_bep_base), plan.breakEvenBaseRupiah, highlightNegative = false)
-            Text(stringResource(R.string.plan_bep_base_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        HorizontalDivider()
-        ReportRow(stringResource(R.string.plan_variable_total), plan.variableCostRupiah)
-        ReportRow(stringResource(R.string.plan_total_cost), plan.totalCostRupiah, emphasized = true)
-        ReportRow(stringResource(R.string.plan_revenue), plan.revenueRupiah)
-        ReportRow(stringResource(R.string.plan_profit), plan.profitRupiah, emphasized = true)
-        Text(stringResource(R.string.reports_rc_ratio, ratioText(plan.revenueCostRatio, undefined)), fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.reports_bc_ratio, ratioText(plan.benefitCostRatio, undefined)), fontWeight = FontWeight.Bold)
-        plan.products.forEach { item ->
-            HorizontalDivider()
-            Text(item.product.name, fontWeight = FontWeight.Bold)
-            ReportRow(stringResource(R.string.plan_price_unit, item.product.unit), item.product.priceRupiah)
-            ReportRow(stringResource(R.string.plan_vc_unit), item.variableCostPerUnit, highlightNegative = false)
-            ReportRow(stringResource(R.string.plan_cm_unit), item.contributionMargin)
-            item.product.targetPerMonth?.let {
-                ReportRow(stringResource(R.string.plan_target_month), "${it.toDisplayQuantity()} ${item.product.unit}")
-            }
-            ReportRow(
-                stringResource(R.string.feasibility_bep_unit_label),
-                item.breakEvenUnits?.let { "${it.toDisplayQuantity()} ${item.product.unit}" } ?: undefined,
-            )
-            item.breakEvenRupiah?.let { ReportRow(stringResource(R.string.feasibility_bep_money_label), it) }
-        }
-    }
-}
-
-/** True when the month has anything for [ProfitDetailRows] to show. */
-fun com.mankeu.domain.MonthlySummary.hasProfitDetail() =
-    hppRupiah != 0L || productionSpendRupiah != 0L || receivableRupiah != 0L || payableRupiah != 0L
-
-/**
- * HPP, production spend and its variance with one plain sentence (F2-1/F2-8, #19), then what customers and
- * suppliers are still owed. Minimal until F4 redesigns the reports.
- */
-@Composable
-fun ProfitDetailRows(
-    summary: com.mankeu.domain.MonthlySummary,
-    /** False on Beranda, where the Tagihan card already shows both amounts. */
-    withBills: Boolean = true,
-) {
-    if (summary.hppRupiah != 0L || summary.productionSpendRupiah != 0L) {
-        ReportRow(stringResource(R.string.profit_hpp_sold), summary.hppRupiah, highlightNegative = false)
-        ReportRow(stringResource(R.string.profit_production_spend), summary.productionSpendRupiah, highlightNegative = false)
-        ReportRow(stringResource(R.string.profit_variance), summary.productionVarianceRupiah, highlightNegative = false)
-        val variance = summary.productionVarianceRupiah
-        if (variance != 0L) {
-            Text(
-                stringResource(if (variance > 0) R.string.profit_variance_over else R.string.profit_variance_under, kotlin.math.abs(variance).toRupiah()),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-    if (withBills && (summary.receivableRupiah != 0L || summary.payableRupiah != 0L)) {
-        ReportRow(stringResource(R.string.profit_receivable), summary.receivableRupiah, highlightNegative = false)
-        ReportRow(stringResource(R.string.profit_payable), summary.payableRupiah, highlightNegative = false)
-    }
-}
-
-/** "Status BEP bulan ini": this month's Realisasi against its own break-even point. */
-@Composable
-fun ActualMonthCard(
-    actual: ActualMonthAnalysis,
-    products: List<ProductRecord>,
-    /** The same month's [com.mankeu.domain.MonthlySummary]: its spend-vs-HPP gap is the one every screen shows (U2, L27). */
-    month: com.mankeu.domain.MonthlySummary?,
-    modifier: Modifier = Modifier,
-) {
-    if (month?.profit?.bepIncomplete == true) {
-        Card(modifier = modifier.fillMaxWidth()) {
-            Text(stringResource(if (month.profit.profitIncomplete) month.profit.incompleteWarningResource() else R.string.bep_incomplete_category), modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error)
-        }
-        return
-    }
-    // No sales yet (a planting or set-up month) is not "not feasible": there is nothing to judge.
-    val noSales = actual.revenueRupiah == 0L
-    val status = if (noSales) FeasibilityStatus.UNKNOWN else feasibilityStatusOf(actual.revenueCostRatio)
-    val undefined = stringResource(R.string.reports_undefined)
-    val semantic = LocalMankeuSemanticColors.current
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            CardHeader(stringResource(R.string.actual_title), status)
-            val bep = actual.breakEvenRupiah
-            if (bep != null) {
-                MeterRow(
-                    label = stringResource(R.string.actual_revenue),
-                    value = actual.revenueRupiah.toRupiah(),
-                    progress = progressTo(actual.revenueRupiah, bep),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    barColor = if (actual.reached == true) semantic.success else MaterialTheme.colorScheme.primary,
-                    supporting = if (actual.reached == true) {
-                        stringResource(R.string.actual_reached, bep.toRupiah())
-                    } else {
-                        stringResource(R.string.actual_short, (bep - actual.revenueRupiah).toRupiah(), bep.toRupiah())
-                    },
-                )
-            } else {
-                ReportRow(stringResource(R.string.actual_revenue), actual.revenueRupiah)
-                Text(
-                    stringResource(if (actual.bepCostIncomplete) R.string.actual_bep_cost_incomplete else if (noSales && products.isNotEmpty()) R.string.actual_no_sales else R.string.actual_no_bep),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            val records = products.associateBy { it.product.id }
-            // Units are counted in the main sale unit (PlanAssembly.actualMonth), so name that unit.
-            actual.unitsSold.forEach { (id, units) ->
-                records[id]?.let { ReportRow(stringResource(R.string.actual_units_sold, it.product.name), "${units.toDisplayQuantity()} ${it.mainUnit?.name ?: it.product.unit}") }
-            }
-            ReportRow(stringResource(R.string.actual_fixed_cost), actual.fixedCostRupiah, highlightNegative = false)
-            ReportRow(stringResource(R.string.plan_total_cost), actual.totalCostRupiah, highlightNegative = false)
-            ReportRow(stringResource(R.string.actual_profit), actual.profitRupiah, emphasized = true)
-            // The gap at note HPP snapshots, not at today's recipe cost: one selisih per month (audit L27).
-            val variance = month?.productionVarianceRupiah ?: 0L
-            if (month != null && month.hppRupiah > 0 && variance != 0L) {
-                Text(
-                    stringResource(if (variance > 0) R.string.profit_variance_over else R.string.profit_variance_under, kotlin.math.abs(variance).toRupiah()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (!noSales) {
-                Text(
-                    stringResource(R.string.reports_rc_ratio, ratioText(actual.revenueCostRatio, undefined)),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                )
             }
         }
     }

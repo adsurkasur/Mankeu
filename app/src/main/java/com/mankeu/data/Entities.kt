@@ -15,6 +15,7 @@ data class BusinessEntity(
     val createdAtEpochMillis: Long,
     val updatedAtEpochMillis: Long = createdAtEpochMillis,
     val kind: String? = null,
+    /** Unused since DEC-059: one profit rule for every business. Kept so schema 15 and its backups stay as they are. */
     @ColumnInfo(defaultValue = "'ITEM_COST'") val profitBasis: String = "ITEM_COST",
 )
 

@@ -5,6 +5,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- Laporan menjadi satu halaman per bulan dengan lima pertanyaan, grafik batang tipis enam bulan, dan bulan lalu bisa dibuka (DEC-060).
+- Satu cara menghitung untung; untung selalu tampil dan ditandai perkiraan bila datanya kurang (DEC-059).
+- Istilah di layar memakai bahasa sehari-hari, dan "cabang" dipakai di mana-mana.
+- PDF dimulai dengan untung serta sumber dan penggunaan uang.
+
+### Added
+- "Cocokkan uang" di Beranda untuk membandingkan catatan dengan uang di laci.
+- "Pahami usahamu": empat pelajaran interaktif di Bantuan, dan panduan web di `docs/panduan/index.html`.
+- Cabang yang disembunyikan bisa ditampilkan lagi.
+
 ### Fixed
 - Nota, belanja dagangan dan hitung stok dari hari sebelumnya bisa dicatat, diubah atau dihapus walau sudah ada penjualan sesudahnya; stok dan modal dihitung ulang (DEC-058).
 - Nota lunas tanpa pelanggan bisa dikoreksi; pembayarannya mengikuti total baru.

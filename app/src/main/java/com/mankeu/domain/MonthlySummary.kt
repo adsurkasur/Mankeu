@@ -25,6 +25,10 @@ data class MonthlySummary(
     /** All actual cash movement, including owner capital/drawing and assets (DEC-033). */
     val totalCashInRupiah: Long,
     val totalCashOutRupiah: Long,
+    /** Money that moves without being sales or cost: owner capital, owner withdrawals, tools bought. */
+    val capitalInRupiah: Long = 0,
+    val drawingRupiah: Long = 0,
+    val assetSpendRupiah: Long = 0,
 ) {
     val month: YearMonth get() = profit.month
     /** Note revenue after discount. */
@@ -32,14 +36,25 @@ data class MonthlySummary(
     val otherIncomeRupiah get() = profit.otherIncomeRupiah
     /** "Pendapatan": sales plus other income, the one sum every screen and export calls income. */
     val incomeRupiah get() = salesRupiah + otherIncomeRupiah
-    val hppRupiah get() = profit.effectiveHppRupiah
+    val hppRupiah get() = profit.hppRupiah
     /** Every cost besides HPP: spend outside HPP categories (fixed or variable) and depreciation. */
-    val otherCostRupiah get() = profit.fixedCostRupiah + profit.variableCostRupiah + profit.depreciationRupiah + if (profit.basis == ProfitBasis.SIMPLE) profit.productionSpendRupiah else 0L
+    val otherCostRupiah get() = profit.otherCostRupiah
     val profitRupiah get() = profit.profitRupiah
     val productionSpendRupiah get() = profit.productionSpendRupiah
     val productionVarianceRupiah get() = profit.productionVarianceRupiah
     val salesWithoutCostCount get() = profit.salesWithoutCostCount
     val salesWithoutCostRupiah get() = profit.salesWithoutCostRupiah
+
+    /**
+     * Why cash did not move by the profit (DEC-059): [cashChangeRupiah] = profit + depreciation
+     * - [productionVarianceRupiah] - [unpaidSalesRupiah] + [unpaidPurchasesRupiah]
+     * - [assetSpendRupiah] + [capitalInRupiah] - [drawingRupiah], to the rupiah.
+     */
+    val cashChangeRupiah get() = totalCashInRupiah - totalCashOutRupiah
+    /** Sold this month but not paid yet; negative when customers paid older notes. */
+    val unpaidSalesRupiah get() = salesRupiah - (moneyInRupiah - otherIncomeRupiah)
+    /** Bought this month but not paid yet; negative when older purchases were paid. */
+    val unpaidPurchasesRupiah get() = profit.productionSpendRupiah + profit.fixedCostRupiah + profit.variableCostRupiah - moneyOutRupiah
 
     companion object {
         fun of(month: YearMonth, inputs: ProfitInputs, postings: List<MonthPosting>): MonthlySummary {
@@ -48,6 +63,9 @@ data class MonthlySummary(
             val notesToDate = inputs.sales.filter { !YearMonth.from(it.date).isAfter(month) }.sumOf { it.revenueRupiah }
             val cash = CashTotals.fromPostings(postings.filter { it.month == month }
                 .map { Posting(it.record.account, it.record.side, it.record.amountRupiah) })
+            fun moved(role: CashFlowRole, side: PostingSide) = postings
+                .filter { it.month == month && it.record.account == LedgerAccount.CASH && it.record.cashFlowRole == role && it.record.side == side }
+                .sumOf { it.record.amountRupiah }
             return MonthlySummary(
                 profit = inputs.month(month),
                 moneyInRupiah = inMonth.operatingCashInRupiah,
@@ -58,6 +76,9 @@ data class MonthlySummary(
                 payableRupiah = upToEnd.payableRupiah,
                 totalCashInRupiah = cash.incomingRupiah,
                 totalCashOutRupiah = cash.outgoingRupiah,
+                capitalInRupiah = moved(CashFlowRole.FINANCING, PostingSide.DEBIT),
+                drawingRupiah = moved(CashFlowRole.FINANCING, PostingSide.CREDIT),
+                assetSpendRupiah = -inMonth.investingCashFlowRupiah,
             )
         }
 

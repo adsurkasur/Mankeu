@@ -84,6 +84,12 @@ private val unitSaver = rowsSaver<UnitInput>(4, { listOf(it.id.orEmpty(), it.nam
     UnitInput(it[0].ifEmpty { null }, it[1], it[2], it[3])
 }
 
+private fun kindLabel(kind: ItemKind) = when (kind) {
+    ItemKind.MADE -> R.string.editor_kind_made
+    ItemKind.TRADED -> R.string.editor_kind_traded
+    ItemKind.SERVICE -> R.string.editor_kind_service
+}
+
 private fun String.toInputNumber() = replace('.', ',')
 
 /** Common base units; custom units can also be entered. */
@@ -138,7 +144,10 @@ fun ProductEditorScreen(
         (existing?.units.orEmpty().sortedBy { it.sortOrder }.map { UnitInput(it.id, it.name, it.contentText.toInputNumber(), it.priceRupiah.toString()) }
             .ifEmpty { listOf(UnitInput(null, name = baseUnit, content = "1")) }).toMutableStateList()
     }
-    val snapshot = listOf(name, kind, baseUnit, batchYield, target, sellFrom, lines.toList(), units.toList()).toString()
+    var ownCost by rememberSaveable { mutableStateOf(existing?.product?.manualCostRupiah) }
+    // One batch is one piece until a recipe says otherwise, so the field only shows next to a recipe.
+    val withRecipe = lines.isNotEmpty() || (existing != null && existing.product.batchYieldText != "1")
+    val snapshot = listOf(name, kind, ownCost, baseUnit, batchYield, target, sellFrom, lines.toList(), units.toList()).toString()
     val initial = rememberSaveable { snapshot }
 
     val semantic = LocalMankeuSemanticColors.current
@@ -157,7 +166,8 @@ fun ProductEditorScreen(
     val nameFocusRequester = remember { FocusRequester() }
     val yieldFocusRequester = remember { FocusRequester() }
     val unitFocusRequester = remember { FocusRequester() }
-    val yieldQuantity = TransactionCalculation.parseQuantity(batchYield)
+    val yieldText = if (withRecipe) batchYield else "1"
+    val yieldQuantity = TransactionCalculation.parseQuantity(yieldText)
     val recipe = (if (kind == ItemKind.TRADED.name && existing == null) emptyList() else lines).mapNotNull { line ->
         if (line.materialId != null) {
             TransactionCalculation.parseQuantity(line.quantity)?.let { RecipeLine(materialName(line), line.materialId, it) }
@@ -169,7 +179,7 @@ fun ProductEditorScreen(
         TransactionCalculation.parseQuantity(u.content)?.let { index to SaleUnit(u.id.orEmpty(), u.name, it, u.price.toLongOrNull() ?: 0) }
     }
     val existingLoss = existing?.product?.batchLossText?.replace(',', '.')?.toBigDecimal() ?: java.math.BigDecimal.ZERO
-    val cost = yieldQuantity?.takeIf { it > existingLoss }?.let { ProductCosting.cost(ProductSpec("", name, baseUnit, it, validUnits.map { v -> v.second }, recipe, batchLoss = existingLoss), prices) }
+    val cost = yieldQuantity?.takeIf { it > existingLoss }?.let { ProductCosting.cost(ProductSpec("", name, baseUnit, it, validUnits.map { v -> v.second }, recipe, ItemKind.valueOf(kind), existingLoss, ownCost, existing?.spec?.lastPurchaseCost), prices) }
     val roundedRows = recipe.mapNotNull { ProductCosting.lineCost(it, prices) }
         .fold(java.math.BigDecimal.ZERO) { sum, value -> sum + java.math.BigDecimal.valueOf(value) }
     val roundingDifference = cost?.hasRecipe == true && roundedRows.compareTo(java.math.BigDecimal.valueOf(cost.batchCostRupiah)) != 0
@@ -217,7 +227,7 @@ fun ProductEditorScreen(
                 ProductDraft(
                     name = name.trim(),
                     baseUnit = baseUnit.trim(),
-                    batchYieldText = batchYield,
+                    batchYieldText = yieldText,
                     units = units.filter { it.name.isNotBlank() }.map { SaleUnitDraft(it.id, it.name.trim(), it.content, it.price.toLongOrNull() ?: 0) },
                     recipe = (if (kind == ItemKind.TRADED.name && existing == null) emptyList() else lines).map {
                         if (it.materialId != null) RecipeLineDraft(materialName(it), it.materialId, quantityText = it.quantity)
@@ -226,14 +236,15 @@ fun ProductEditorScreen(
                     targetPerMonthText = target.ifBlank { null },
                     sellFromMonth = sellFrom.toIntOrNull() ?: 1,
                     kind = ItemKind.valueOf(kind),
+                    manualCostRupiah = ownCost,
                 ),
             )
         },
-        result = cost?.takeIf { it.complete }?.let { c ->
+        result = cost?.takeIf { it.complete && it.hppPerBaseUnitRupiah > 0 }?.let { c ->
             {
                 ResultBar(
                     text = stringResource(R.string.editor_result_hpp, c.hppPerBaseUnitRupiah.toRupiah(), unitLabel),
-                    detail = stringResource(R.string.editor_result_batch, c.batchCostRupiah.toRupiah()),
+                    detail = if (c.hasRecipe) stringResource(R.string.editor_result_batch, c.batchCostRupiah.toRupiah()) else null,
                 )
             }
         },
@@ -253,20 +264,29 @@ fun ProductEditorScreen(
         if (existing == null) {
             ExposedDropdownMenuBox(expanded = kindExpanded, onExpandedChange = { kindExpanded = it }) {
                 OutlinedTextField(
-                    value = stringResource(if (kind == ItemKind.TRADED.name) R.string.editor_kind_traded else R.string.editor_kind_made),
+                    value = stringResource(kindLabel(ItemKind.valueOf(kind))),
                     onValueChange = {}, readOnly = true, label = { Text(stringResource(R.string.editor_kind)) },
                     trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = kindExpanded) },
                     modifier = Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
                 )
                 ExposedDropdownMenu(expanded = kindExpanded, onDismissRequest = { kindExpanded = false }) {
-                    listOf(ItemKind.MADE, ItemKind.TRADED).forEach { option ->
-                        DropdownMenuItem(text = { Text(stringResource(if (option == ItemKind.TRADED) R.string.editor_kind_traded else R.string.editor_kind_made)) },
-                            onClick = { kind = option.name; if (option == ItemKind.TRADED) batchYield = "1"; kindExpanded = false })
+                    ItemKind.entries.forEach { option ->
+                        DropdownMenuItem(text = { Text(stringResource(kindLabel(option))) }, onClick = { kind = option.name; kindExpanded = false })
                     }
                 }
             }
         }
-        if (kind != ItemKind.TRADED.name || existing?.recipe?.isNotEmpty() == true) {
+        if (kind == ItemKind.TRADED.name && lines.isEmpty()) {
+            Text(stringResource(R.string.editor_traded_hint), style = MankeuType.Caption, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (kind != ItemKind.TRADED.name && lines.isEmpty()) {
+            MoneyInput(
+                label = stringResource(if (kind == ItemKind.SERVICE.name) R.string.editor_own_cost_service else R.string.editor_own_cost, unitLabel),
+                value = ownCost, onValueChange = { ownCost = it },
+                supportingText = { Text(stringResource(if (kind == ItemKind.SERVICE.name) R.string.editor_own_cost_service_hint else R.string.editor_own_cost_hint)) },
+            )
+        }
+        if (kind == ItemKind.MADE.name || lines.isNotEmpty()) {
         // What goes into one batch.
         SectionLabel(stringResource(R.string.editor_recipe))
         Column {
@@ -299,7 +319,7 @@ fun ProductEditorScreen(
         }
 
         // What one batch makes.
-        OutlinedTextField(
+        if (withRecipe) OutlinedTextField(
             value = batchYield,
             onValueChange = { batchYield = sanitizeDecimal(it) },
             label = { Text(stringResource(R.string.editor_yield)) },

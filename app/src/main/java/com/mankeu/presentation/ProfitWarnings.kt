@@ -1,10 +1,15 @@
 package com.mankeu.presentation
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import com.mankeu.R
 import com.mankeu.domain.MonthProfit
 
-internal fun MonthProfit.incompleteWarningResource(): Int = when {
-    uncertainExpenseCategoryCount > 0 && salesWithoutCostCount > 0 -> R.string.profit_incomplete_both
-    uncertainExpenseCategoryCount > 0 -> R.string.profit_incomplete_category
-    else -> R.string.profit_incomplete
+/** Why this month's profit is an estimate and what makes it exact; null when it is exact (DEC-059). */
+@Composable
+internal fun MonthProfit.estimateNote(): String? = when {
+    !estimated -> null
+    salesWithoutCostCount == 0 -> stringResource(R.string.profit_estimate_category)
+    hppGuessRupiah > 0 -> stringResource(R.string.profit_estimate_guess, hppGuessRupiah.toRupiah())
+    else -> stringResource(R.string.profit_estimate_no_cost, salesWithoutCostRupiah.toRupiah())
 }

@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import com.mankeu.R
+import com.mankeu.data.ProductRecord
 import com.mankeu.data.CategoryEntity
 import com.mankeu.domain.CategoryRole
 import com.mankeu.domain.DefaultMasterData
@@ -123,7 +124,12 @@ fun MoneyFormScreen(
     snackbarHost: SnackbarHostState? = null,
     /** Shown as Hapus at the end of the page while correcting a record. */
     onDelete: (() -> Unit)? = null,
+    /** "Cocokkan uang": the gap this new record explains; negative = money out. */
+    prefillAmount: Long? = null,
+    /** Belanja of something bought to be sold: it has its own form, which also fills its stock. */
+    onPickTraded: (String) -> Unit = {},
 ) {
+    val traded = state.products.filter { it.isTraded }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     // Old expenses without a category ID require an explicit choice; a current name is not historical evidence.
     val requiresCategoryConfirmation = existing != null && existing.categoryId == null &&
@@ -143,17 +149,18 @@ fun MoneyFormScreen(
         mutableStateOf(existing?.quantityText?.toInputQuantity() ?: prefill?.second?.toInputQuantity().orEmpty())
     }
     var unitPrice by rememberSaveable { mutableStateOf(existing?.unitPriceRupiah ?: material?.basePriceRupiah?.takeIf { it > 0 }) }
-    var amount by rememberSaveable { mutableStateOf(existing?.amountRupiah) }
+    var amount by rememberSaveable { mutableStateOf(existing?.amountRupiah ?: prefillAmount?.let { kotlin.math.abs(it) }) }
     var categoryId by rememberSaveable { mutableStateOf(existing?.categoryId) }
     // A default category filled in by the page is not "something typed": only a tap on a chip makes the page dirty.
     var categoryTouched by rememberSaveable { mutableStateOf(false) }
     var outgoing by rememberSaveable {
-        mutableStateOf(existing?.let { CategoryRole.parse(state.categories.firstOrNull { c -> c.id == it.categoryId }?.role) == CategoryRole.DRAWING } ?: false)
+        mutableStateOf(existing?.let { CategoryRole.parse(state.categories.firstOrNull { c -> c.id == it.categoryId }?.role) == CategoryRole.DRAWING } ?: ((prefillAmount ?: 0) < 0))
     }
     var description by rememberSaveable { mutableStateOf(existing?.description.orEmpty()) }
     var date by rememberSaveable { mutableStateOf((existing?.date ?: LocalDate.now()).toString()) }
     var details by rememberSaveable { mutableStateOf(mode != MoneyFormMode.PURCHASE || existing?.description?.isNotBlank() == true) }
-    var pickingMaterial by rememberSaveable { mutableStateOf(false) }
+    // Only goods for resale and no materials: ask what was bought before showing a form that fits neither.
+    var pickingMaterial by rememberSaveable { mutableStateOf(mode == MoneyFormMode.PURCHASE && existing == null && materials.isEmpty() && traded.isNotEmpty()) }
     var newCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val snapshot = listOf(materialId, quantity, unitPrice, amount, categoryTouched, outgoing, description, date).toString()
@@ -361,13 +368,16 @@ fun MoneyFormScreen(
             val notMaterial = stringResource(R.string.purchase_not_material)
             val notMaterialHint = stringResource(R.string.purchase_not_material_hint)
             val perUnit = stringResource(R.string.purchase_material_detail)
-            PickerPage<StockItem?>(
+            val tradedHint = stringResource(R.string.purchase_traded_hint)
+            PickerPage<Any?>(
                 title = stringResource(R.string.purchase_what),
-                items = listOf<StockItem?>(null) + materials,
-                itemLabel = { it?.name ?: notMaterial },
-                itemKey = { it?.let { material -> "material_" + material.id } ?: "not_material" },
-                itemDetail = { m -> m?.let { perUnit.format(it.basePriceRupiah.toRupiah(), it.unit) } ?: notMaterialHint },
-                onPick = { m ->
+                items = traded + materials + listOf(null),
+                itemLabel = { (it as? ProductRecord)?.product?.name ?: (it as? StockItem)?.name ?: notMaterial },
+                itemKey = { (it as? ProductRecord)?.let { p -> "product_" + p.product.id } ?: (it as? StockItem)?.let { m -> "material_" + m.id } ?: "not_material" },
+                itemDetail = { m -> if (m is ProductRecord) tradedHint else (m as? StockItem)?.let { perUnit.format(it.basePriceRupiah.toRupiah(), it.unit) } ?: notMaterialHint },
+                onPick = { picked ->
+                    if (picked is ProductRecord) { pickingMaterial = false; onPickTraded(picked.product.id); return@PickerPage }
+                    val m = picked as? StockItem
                     materialId = m?.id
                     if (m != null) unitPrice = m.basePriceRupiah.takeIf { it > 0 }
                     pickingMaterial = false

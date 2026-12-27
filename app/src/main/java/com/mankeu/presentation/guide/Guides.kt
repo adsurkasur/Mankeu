@@ -6,6 +6,7 @@ import com.mankeu.presentation.Overlay
 
 enum class HelpGroup(val titleRes: Int) {
     START(R.string.help_group_start),
+    LEARN(R.string.help_group_learn),
     RECORD(R.string.help_group_record),
     PLAN(R.string.help_group_plan),
     STOCK(R.string.help_group_stock),
@@ -16,9 +17,9 @@ enum class HelpGroup(val titleRes: Int) {
 
 /** A place an article is about. Only names the screenshot (`help_<name>`) and groups related articles. */
 enum class ShowPlace {
-    SCOPE_BUSINESS, SCOPE_BOOK, HERO_SUMMARY, HOME_RECORD, HOME_BEP, ENTRY_HISTORY,
+    SCOPE_BUSINESS, HERO_SUMMARY, HOME_RECORD, ENTRY_HISTORY,
     PLAN_PERIOD, PLAN_PRODUCTS, PLAN_COSTS, PLAN_FEASIBILITY, STOCK_ADD, STOCK_LIST,
-    REPORTS_TABS, REPORTS_PROFIT, REPORTS_CASHFLOW,
+    REPORTS_PROFIT,
     IMPORT_FILE_PICKER, DATA_HISTORY, DATA_EXPORT, DATA_BACKUP, SETTINGS_SYNC,
 }
 
@@ -39,7 +40,6 @@ data class ShowSpec(
 }
 
 private val AT_HOME_SCOPE = ShowSpec(ShowPlace.SCOPE_BUSINESS, needsUnit = false)
-private val AT_HOME_BOOK = ShowSpec(ShowPlace.SCOPE_BOOK)
 private val AT_HOME_CASH = ShowSpec(ShowPlace.HERO_SUMMARY)
 private val AT_RECORD = ShowSpec(ShowPlace.HOME_RECORD)
 private val AT_LEDGER = ShowSpec(ShowPlace.ENTRY_HISTORY, Destination.ENTRY)
@@ -49,18 +49,17 @@ private val AT_PLAN_COSTS = ShowSpec(ShowPlace.PLAN_COSTS, overlay = Overlay.PLA
 private val AT_PLAN_FEASIBILITY = ShowSpec(ShowPlace.PLAN_FEASIBILITY, overlay = Overlay.PLAN)
 private val AT_STOCK_ADD = ShowSpec(ShowPlace.STOCK_ADD, Destination.PRODUCTS)
 private val AT_STOCK_LIST = ShowSpec(ShowPlace.STOCK_LIST, Destination.PRODUCTS)
-private val AT_REPORT_TABS = ShowSpec(ShowPlace.REPORTS_TABS, Destination.REPORTS)
 private val AT_REPORT_PROFIT = ShowSpec(ShowPlace.REPORTS_PROFIT, Destination.REPORTS)
-private val AT_REPORT_CASH = ShowSpec(ShowPlace.REPORTS_CASHFLOW, Destination.REPORTS)
-// Laporan: the BEP card left Beranda in U4 and lives on the Kelayakan tab.
-private val AT_REPORT_BEP = ShowSpec(ShowPlace.HOME_BEP, Destination.REPORTS)
 private val AT_DATA_IMPORT = ShowSpec(ShowPlace.IMPORT_FILE_PICKER, overlay = Overlay.DATA)
 private val AT_DATA_HISTORY = ShowSpec(ShowPlace.DATA_HISTORY, overlay = Overlay.DATA)
 private val AT_DATA_EXPORT = ShowSpec(ShowPlace.DATA_EXPORT, overlay = Overlay.DATA)
 private val AT_DATA_BACKUP = ShowSpec(ShowPlace.DATA_BACKUP, overlay = Overlay.DATA, needsUnit = false)
 private val AT_SETTINGS_SYNC = ShowSpec(ShowPlace.SETTINGS_SYNC, overlay = Overlay.SETTINGS, needsUnit = false)
 
-/** Every help article: task-first titles, a short body, numbered steps (one per line), and where to show it. */
+/**
+ * Every help article: task-first titles, a short body, numbered steps (one per line), and where to show it.
+ * [HelpGroup.LEARN] articles explain an idea instead of a task and carry a [Lesson] to try.
+ */
 enum class HelpArticle(
     val group: HelpGroup,
     val titleRes: Int,
@@ -69,12 +68,17 @@ enum class HelpArticle(
     val show: ShowSpec,
 ) {
     START_SCOPE(HelpGroup.START, R.string.help_start_scope_title, R.string.help_start_scope_body, R.string.help_start_scope_steps, AT_HOME_SCOPE),
-    START_BOOKS(HelpGroup.START, R.string.help_start_books_title, R.string.help_start_books_body, R.string.help_start_books_steps, AT_HOME_BOOK),
     START_HOME(HelpGroup.START, R.string.help_start_home_title, R.string.help_start_home_body, R.string.help_start_home_steps, AT_HOME_CASH),
+
+    LEARN_PROFIT(HelpGroup.LEARN, R.string.help_learn_profit_title, R.string.help_learn_profit_body, R.string.help_learn_profit_steps, AT_REPORT_PROFIT),
+    LEARN_COST(HelpGroup.LEARN, R.string.help_learn_cost_title, R.string.help_learn_cost_body, R.string.help_learn_cost_steps, AT_STOCK_LIST),
+    LEARN_MINIMUM(HelpGroup.LEARN, R.string.help_learn_minimum_title, R.string.help_learn_minimum_body, R.string.help_learn_minimum_steps, AT_REPORT_PROFIT),
+    LEARN_PERSONAL(HelpGroup.LEARN, R.string.help_learn_personal_title, R.string.help_learn_personal_body, R.string.help_learn_personal_steps, AT_RECORD),
 
     RECORD_INCOME(HelpGroup.RECORD, R.string.help_record_income_title, R.string.help_record_income_body, R.string.help_record_income_steps, AT_RECORD),
     RECORD_EXPENSE(HelpGroup.RECORD, R.string.help_record_expense_title, R.string.help_record_expense_body, R.string.help_record_expense_steps, AT_RECORD),
     RECORD_CAPITAL(HelpGroup.RECORD, R.string.help_record_capital_title, R.string.help_record_capital_body, R.string.help_record_capital_steps, AT_RECORD),
+    RECORD_COUNT(HelpGroup.RECORD, R.string.help_record_count_title, R.string.help_record_count_body, R.string.help_record_count_steps, AT_HOME_CASH),
     RECORD_FIX(HelpGroup.RECORD, R.string.help_record_fix_title, R.string.help_record_fix_body, R.string.help_record_fix_steps, AT_LEDGER),
 
     PLAN_CREATE(HelpGroup.PLAN, R.string.help_plan_create_title, R.string.help_plan_create_body, R.string.help_plan_create_steps, AT_PLAN_PERIOD),
@@ -87,8 +91,6 @@ enum class HelpArticle(
     STOCK_MOVE(HelpGroup.STOCK, R.string.help_stock_move_title, R.string.help_stock_move_body, R.string.help_stock_move_steps, AT_STOCK_LIST),
 
     REPORT_PROFIT(HelpGroup.REPORT, R.string.help_report_profit_title, R.string.help_report_profit_body, R.string.help_report_profit_steps, AT_REPORT_PROFIT),
-    REPORT_BEP_MONTH(HelpGroup.REPORT, R.string.help_report_bep_title, R.string.help_report_bep_body, R.string.help_report_bep_steps, AT_REPORT_BEP),
-    REPORT_VS_TARGET(HelpGroup.REPORT, R.string.help_report_target_title, R.string.help_report_target_body, R.string.help_report_target_steps, AT_REPORT_TABS),
     REPORT_EXPORT(HelpGroup.REPORT, R.string.help_report_export_title, R.string.help_report_export_body, R.string.help_report_export_steps, AT_DATA_EXPORT),
 
     DATA_IMPORT(HelpGroup.DATA, R.string.help_data_import_title, R.string.help_data_import_body, R.string.help_data_import_steps, AT_DATA_IMPORT),
@@ -98,10 +100,8 @@ enum class HelpArticle(
     DATA_SYNC(HelpGroup.DATA, R.string.help_data_sync_title, R.string.help_data_sync_body, R.string.help_data_sync_steps, AT_SETTINGS_SYNC),
 
     FAQ_CASH_NEGATIVE(HelpGroup.FAQ, R.string.help_faq_cash_title, R.string.help_faq_cash_body, R.string.help_faq_cash_steps, AT_HOME_CASH),
-    FAQ_NO_BEP(HelpGroup.FAQ, R.string.help_faq_bep_title, R.string.help_faq_bep_body, R.string.help_faq_bep_steps, AT_PLAN_PRODUCTS),
     FAQ_IMPORT_REJECTED(HelpGroup.FAQ, R.string.help_faq_import_title, R.string.help_faq_import_body, R.string.help_faq_import_steps, AT_DATA_IMPORT),
     FAQ_STOCK_MISSING(HelpGroup.FAQ, R.string.help_faq_stock_title, R.string.help_faq_stock_body, R.string.help_faq_stock_steps, AT_STOCK_ADD),
-    FAQ_PROFIT_VS_CASH(HelpGroup.FAQ, R.string.help_faq_profit_title, R.string.help_faq_profit_body, R.string.help_faq_profit_steps, AT_REPORT_CASH),
 }
 
 /** Articles worth offering from the ? button on a page: those whose "Tunjukkan di aplikasi" lands on it. */

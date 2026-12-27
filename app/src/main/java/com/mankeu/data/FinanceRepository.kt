@@ -11,7 +11,6 @@ import com.mankeu.importer.ImportStockItem
 import androidx.room.withTransaction
 import com.mankeu.domain.BookMode
 import com.mankeu.domain.DefaultMasterData
-import com.mankeu.domain.CashFlowRecord
 import com.mankeu.domain.CashFlowRole
 import com.mankeu.domain.CategoryRole
 import com.mankeu.domain.FinancialEventType
@@ -20,7 +19,6 @@ import com.mankeu.domain.ProfitAsset
 import com.mankeu.domain.ProfitExpense
 import com.mankeu.domain.ProfitInputs
 import com.mankeu.domain.ProfitSale
-import com.mankeu.domain.ProfitBasis
 import com.mankeu.domain.JournalEntry
 import com.mankeu.domain.LedgerAccount
 import com.mankeu.domain.LedgerPolicy
@@ -126,6 +124,8 @@ data class ProductDraft(
     val targetPerMonthText: String? = null,
     val sellFromMonth: Int = 1,
     val kind: com.mankeu.domain.ItemKind = com.mankeu.domain.ItemKind.MADE,
+    /** The owner's own cost per base unit, for something without a recipe. */
+    val manualCostRupiah: Long? = null,
 )
 
 /** See [FinanceRepository.reviewImport]. */
@@ -186,7 +186,7 @@ class FinanceRepository(
     /**
      * The newest [RECENT_EVENT_LIMIT] rows, extended to finish the boundary date, for recent lists.
      * Catatan's pageable transaction-coherent input is [ledgerWindow].
-     * Aggregates never read this — see [cashFlowRecords] and [categoryTotals].
+     * Aggregates never read this — see [monthlySummaries] and [categoryTotals].
      */
     fun eventsForBook(bookId: String): Flow<List<MoneyEvent>> =
         dao.observeEventsForBook(bookId, RECENT_EVENT_LIMIT).map { entities -> entities.map { it.toDomain() } }
@@ -216,19 +216,6 @@ class FinanceRepository(
     fun eventCount(bookId: String): Flow<Int> = dao.observeEventCount(bookId)
 
     fun recordedMonthCount(bookId: String): Flow<Int> = dao.observeRecordedMonthCount(bookId)
-
-    fun cashFlowRecords(bookId: String): Flow<List<CashFlowRecord>> =
-        dao.observeCashFlowRows(bookId).map { rows ->
-            rows.map { row ->
-                CashFlowRecord(
-                    id = row.id,
-                    date = LocalDate.ofEpochDay(row.dateEpochDay),
-                    type = FinancialEventType.valueOf(row.type),
-                    cashFlowRole = CashFlowRole.valueOf(row.cashFlowRole),
-                    amountRupiah = row.amountRupiah,
-                )
-            }
-        }
 
     fun categoryTotals(bookId: String): Flow<List<CategoryTotalRow>> = dao.observeCategoryTotals(bookId)
 
@@ -284,20 +271,16 @@ class FinanceRepository(
     private suspend fun profitInputsOf(bookId: String): ProfitInputs {
         val book = dao.getBookById(bookId)
         if (book?.mode != BookMode.REALIZATION.name) return ProfitInputs(emptyList(), emptyList(), emptyList(), emptyList())
-        val project = dao.getProject(book.projectId)
-        val business = project?.let { dao.getBusiness(it.businessId) }
-        val basis = runCatching { ProfitBasis.valueOf(business?.profitBasis ?: ProfitBasis.ITEM_COST.name) }.getOrDefault(ProfitBasis.ITEM_COST)
         val saleMonths = dao.getSaleMonths(book.projectId)
         val rows = dao.getProfitEventRows(bookId)
         fun date(row: ProfitEventRow) = LocalDate.ofEpochDay(row.dateEpochDay)
         return ProfitInputs(
-            sales = saleMonths.map { ProfitSale(LocalDate.ofEpochDay(it.dateEpochDay), it.revenueRupiah, it.hppRupiah, it.hppEstimated, it.unknownCostCount, it.unknownCostRupiah) },
+            sales = saleMonths.map { ProfitSale(LocalDate.ofEpochDay(it.dateEpochDay), it.revenueRupiah, it.hppRupiah, it.hppEstimated, it.unknownCostCount, it.unknownCostRupiah, it.tradedHppRupiah) },
             otherIncome = rows.filter { it.type == FinancialEventType.CASH_INCOME.name }.map { date(it) to it.amountRupiah },
             expenses = rows.filter { it.type == FinancialEventType.CASH_EXPENSE.name || it.type == FinancialEventType.CREDIT_PURCHASE.name }
-                .map { ProfitExpense(date(it), it.amountRupiah, it.includedInHpp, it.variable, it.uncertainCategoryCount) },
+                .map { ProfitExpense(date(it), it.amountRupiah, it.includedInHpp, it.variable, it.uncertainCategoryCount, it.tradedGoods) },
             assets = rows.filter { it.type == FinancialEventType.ASSET_PURCHASE_CASH.name }
                 .map { ProfitAsset(date(it), it.amountRupiah, it.usefulLifeMonths ?: PlanAssembly.DEFAULT_ASSET_LIFE_MONTHS) },
-            basis = basis,
         )
     }
 
@@ -320,6 +303,7 @@ class FinanceRepository(
             val plan = planAnalysis(project, categories)
             val products = productsOf(project.id)
             val exportBooks = ensureBookPair(project.id).values.map { book ->
+                val months = if (book.mode == BookMode.REALIZATION.name) MonthlySummary.all(profitInputsOf(book.id), monthPostingsOf(book.id), currentMonth()) else emptyList()
                 // Proyeksi reports from the business plan when there is one, as on every screen.
                 val summary = plan?.summary?.takeIf { book.mode == BookMode.PROJECTION.name } ?: summaryOf(book.id)
                 FinanceExportBook(
@@ -327,7 +311,8 @@ class FinanceRepository(
                     budgets = dao.getBudgetItems(book.id),
                     events = dao.getEventsForBook(book.id),
                     summary = summary,
-                    month = if (book.mode == BookMode.REALIZATION.name) MonthlySummary.of(currentMonth(), profitInputsOf(book.id), monthPostingsOf(book.id)) else null,
+                    month = if (book.mode == BookMode.REALIZATION.name) months.firstOrNull { it.month == currentMonth() } ?: MonthlySummary.of(currentMonth(), ProfitInputs(emptyList(), emptyList(), emptyList(), emptyList()), emptyList()) else null,
+                    months = months,
                 )
             }
             val notes = dao.getSalesForProject(project.id).filter { it.consignmentId == null }.map { sale ->
@@ -367,7 +352,6 @@ class FinanceRepository(
 
     suspend fun exportProjectWorkbookWithNotice(projectId: String): WorkbookExport = database.withTransaction {
         val bundle = buildProjectExportBundle(projectId)
-        require(dao.countTradePurchases(projectId) == 0) { "Ekspor Excel belum mendukung belanja barang dagangan. Gunakan Cadangan untuk menyimpan seluruh data." }
         require(dao.countConsignmentsForProject(projectId) == 0) { "Ekspor Excel belum mendukung titip jual. Gunakan Cadangan untuk menyimpan seluruh data." }
         require(bundle.books.flatMap { it.events }.none { it.type == FinancialEventType.CREDIT_PURCHASE.name || it.settlesEventId != null }) { "Ekspor Excel belum mendukung utang dan pelunasannya. Gunakan Cadangan untuk menyimpan seluruh data." }
         WorkbookExport(FinanceWorkbookExporter().export(bundle), bundle.omittedFreeSaleLineCount)
@@ -422,7 +406,7 @@ class FinanceRepository(
                 "\"$baseUnit\" adalah satuan dasar, isinya harus 1."
             }
         }
-        val project = dao.getProject(projectId) ?: error("Unit usaha tidak ditemukan.")
+        val project = dao.getProject(projectId) ?: error("Cabang tidak ditemukan.")
         // Only a line with nothing in it is dropped; a cost with an amount but no name is refused, so the
         // saved HPP is the one the preview showed (final review I-3).
         val recipe = draft.recipe.filter { it.stockItemId != null || it.name.isNotBlank() || (it.amountRupiah ?: 0) > 0 }.map { line ->
@@ -438,6 +422,8 @@ class FinanceRepository(
                 line.copy(name = line.name.trim(), quantityText = null)
             }
         }
+        require(draft.manualCostRupiah == null || draft.manualCostRupiah >= 0) { "Modal per $baseUnit tidak boleh negatif." }
+        val manualCost = draft.manualCostRupiah?.takeIf { recipe.isEmpty() && draft.kind != com.mankeu.domain.ItemKind.TRADED }
         val now = System.currentTimeMillis()
         val existing = id?.let { dao.getProduct(it) }
         require(existing == null || batchYield > existing.batchLossText.replace(',', '.').toBigDecimal()) {
@@ -459,11 +445,12 @@ class FinanceRepository(
                     sellFromMonth = draft.sellFromMonth,
                     kind = draft.kind.name,
                     tracksStock = draft.kind != com.mankeu.domain.ItemKind.SERVICE,
+                    manualCostRupiah = manualCost,
                 ),
             )
         } else {
-            require(existing.projectId == projectId) { "Produk berasal dari unit usaha lain." }
-            dao.updateProduct(existing.copy(name = name, unit = baseUnit, batchYieldText = yieldText, targetPerMonthText = target, sellFromMonth = draft.sellFromMonth, updatedAtEpochMillis = now))
+            require(existing.projectId == projectId) { "Produk berasal dari cabang lain." }
+            dao.updateProduct(existing.copy(name = name, unit = baseUnit, batchYieldText = yieldText, targetPerMonthText = target, sellFromMonth = draft.sellFromMonth, manualCostRupiah = manualCost, updatedAtEpochMillis = now))
         }
         if (existing != null) carrySaleUnitsToPastSales(productId, units)
         dao.deleteProductUnits(productId)
@@ -576,7 +563,7 @@ class FinanceRepository(
                 createdAtEpochMillis = System.currentTimeMillis(),
             ),
         )
-        recostTrade(productId, date.toEpochDay())
+        dao.recostTrade(productId, date.toEpochDay())
     }
 
     /**
@@ -588,7 +575,7 @@ class FinanceRepository(
         val movement = dao.getProductMovement(id)
         require(dao.deleteProductionOrCount(id) == 1) { "Catatan produksi atau hitung stok tidak ditemukan." }
         stockDao.deleteOrphanConsumption()
-        movement?.let { recostTrade(it.productId, it.dateEpochDay) }
+        movement?.let { dao.recostTrade(it.productId, it.dateEpochDay) }
     }
 
     suspend fun archiveProduct(id: String) = database.withTransaction { dao.archiveProduct(id, System.currentTimeMillis()) }
@@ -644,15 +631,10 @@ class FinanceRepository(
     suspend fun createBusiness(name: String): String = database.withTransaction {
         val cleanName = name.trim().also { require(it.isNotBlank()) { "Nama usaha wajib diisi." } }
         val now = System.currentTimeMillis()
-        val business = BusinessEntity(UUID.randomUUID().toString(), cleanName, createdAtEpochMillis = now, profitBasis = "SIMPLE")
+        val business = BusinessEntity(UUID.randomUUID().toString(), cleanName, createdAtEpochMillis = now)
         dao.insertBusiness(business)
         ensureDefaultCategories(business.id)
         business.id
-    }
-
-    suspend fun setProfitBasis(businessId: String, basis: ProfitBasis) = database.withTransaction {
-        val business = requireNotNull(dao.getBusiness(businessId)) { "Usaha tidak ditemukan." }
-        dao.updateBusiness(business.copy(profitBasis = basis.name, updatedAtEpochMillis = System.currentTimeMillis()))
     }
 
     /** A business and its first unit in one transaction: never a business without a unit (DEC-022). */
@@ -676,8 +658,8 @@ class FinanceRepository(
     }
 
     suspend fun renameProject(id: String, name: String) = database.withTransaction {
-        val cleanName = name.trim().also { require(it.isNotBlank()) { "Nama unit wajib diisi." } }
-        val project = dao.getProject(id) ?: error("Unit tidak ditemukan.")
+        val cleanName = name.trim().also { require(it.isNotBlank()) { "Nama cabang wajib diisi." } }
+        val project = dao.getProject(id) ?: error("Cabang tidak ditemukan.")
         dao.updateProject(project.copy(name = cleanName, updatedAtEpochMillis = System.currentTimeMillis()))
     }
 
@@ -696,11 +678,11 @@ class FinanceRepository(
         startDate: LocalDate?,
         endDate: LocalDate?,
     ) = database.withTransaction {
-        val cleanName = name.trim().also { require(it.isNotBlank()) { "Nama unit wajib diisi." } }
+        val cleanName = name.trim().also { require(it.isNotBlank()) { "Nama cabang wajib diisi." } }
         require(startDate == null || endDate == null || !endDate.isBefore(startDate)) {
             "Tanggal selesai tidak boleh mendahului tanggal mulai."
         }
-        val project = dao.getProject(id) ?: error("Unit tidak ditemukan.")
+        val project = dao.getProject(id) ?: error("Cabang tidak ditemukan.")
         dao.updateProject(
             project.copy(
                 name = cleanName,
@@ -719,12 +701,13 @@ class FinanceRepository(
      * outright is what they mean by "remove" and leaves nothing behind. A scope with records is a
      * different thing: every posted journal entry hangs off a book under a field under a business,
      * and deleting those rows would tear a hole in the audit trail the product is built on — so it
-     * is archived instead, and the caller tells the owner that is what happened. Deciding here
+     * is archived instead, and the caller tells the owner that is what happened. Products count as
+     * records: typing in a price list is work nobody expects "remove" to destroy. Deciding here
      * rather than in the UI keeps the rule in one place and means no screen has to count rows to
      * know which button to draw.
      */
     suspend fun removeProject(id: String): ScopeRemoval = database.withTransaction {
-        val project = dao.getProject(id) ?: error("Unit tidak ditemukan.")
+        val project = dao.getProject(id) ?: error("Cabang tidak ditemukan.")
         if (projectIsEmpty(project.id)) {
             dao.deleteProject(project.id)
             // Its products' production went with it (cascade); so does their use of shared materials.
@@ -754,7 +737,25 @@ class FinanceRepository(
     private suspend fun projectIsEmpty(projectId: String): Boolean =
         dao.countEventsForProject(projectId) == 0 && dao.countBudgetItemsForProject(projectId) == 0 &&
             stockDao.countStockItemsOfProject(projectId) == 0 && dao.countSalesForProject(projectId) == 0 &&
-            dao.countConsignmentsForProject(projectId) == 0
+            dao.countConsignmentsForProject(projectId) == 0 && dao.countProductsForProject(projectId) == 0
+
+    val archivedBusinesses: Flow<List<BusinessEntity>> = dao.observeArchivedBusinesses()
+
+    /** Archived units of businesses still in use; the units of an archived business come back with it. */
+    val archivedProjects: Flow<List<ProjectEntity>> = dao.observeArchivedProjects()
+
+    /** Brings an archived business back with the units that were put away together with it. */
+    suspend fun restoreBusiness(id: String) = database.withTransaction {
+        val business = requireNotNull(dao.getBusiness(id)?.takeIf { it.archived }) { "Usaha tidak ditemukan." }
+        val now = System.currentTimeMillis()
+        dao.restoreProjectsArchivedAt(id, business.updatedAtEpochMillis, now)
+        dao.updateBusiness(business.copy(archived = false, updatedAtEpochMillis = now))
+    }
+
+    suspend fun restoreProject(id: String) = database.withTransaction {
+        val project = requireNotNull(dao.getProject(id)?.takeIf { it.archived }) { "Cabang tidak ditemukan." }
+        dao.updateProject(project.copy(archived = false, updatedAtEpochMillis = System.currentTimeMillis()))
+    }
 
     suspend fun createCategory(
         businessId: String,
@@ -884,7 +885,7 @@ class FinanceRepository(
             unit = product.unit, productId = product.id)
         insertEventWithJournal(event)
         dao.insertTradePurchase(TradePurchaseEntity(event.id, product.id, quantity.stripTrailingZeros().toPlainString()))
-        recostTrade(product.id, date.toEpochDay())
+        dao.recostTrade(product.id, date.toEpochDay())
         event.id
     }
 
@@ -896,7 +897,7 @@ class FinanceRepository(
         val quantityText = quantity.stripTrailingZeros().toPlainString()
         replaceEvent(old, old.toDomain().copy(amountRupiah = amountRupiah, date = date, quantityText = quantityText))
         dao.insertTradePurchase(purchase.copy(quantityText = quantityText)) // the old row went with its event
-        recostTrade(purchase.productId, minOf(old.dateEpochDay, date.toEpochDay()))
+        dao.recostTrade(purchase.productId, minOf(old.dateEpochDay, date.toEpochDay()))
     }
 
     /** Swaps a stored event for its corrected self: same id and time recorded, journal rebuilt. */
@@ -970,7 +971,7 @@ class FinanceRepository(
             event = event.copy(saleId = null)
         }
         insertEventWithAutoNote(event, createdAtEpochMillis = old.createdAtEpochMillis)
-        if (autoNote != null) old.productId?.let { recostTrade(it, old.dateEpochDay) }
+        if (autoNote != null) old.productId?.let { dao.recostTrade(it, old.dateEpochDay) }
     }
 
     /** Whether an edit leaves a note payment's product, quantity and unit as they were (M3). */
@@ -1194,9 +1195,9 @@ class FinanceRepository(
      * its lines stay within what is left at the store.
      */
     suspend fun saveSale(projectId: String, id: String?, draft: SaleDraft): String = database.withTransaction {
-        val project = dao.getProject(projectId) ?: error("Unit usaha tidak ditemukan.")
+        val project = dao.getProject(projectId) ?: error("Cabang tidak ditemukan.")
         val existing = id?.let { dao.getSale(it) ?: error("Nota tidak ditemukan.") }
-        require(existing == null || existing.projectId == projectId) { "Nota berasal dari unit usaha lain." }
+        require(existing == null || existing.projectId == projectId) { "Nota berasal dari cabang lain." }
         require(draft.lines.isNotEmpty()) { "Isi minimal satu baris produk." }
         existing?.let { sale ->
             val payments = dao.getSalePayments(sale.id)
@@ -1254,7 +1255,7 @@ class FinanceRepository(
         val payments = dao.getSalePayments(id)
         payments.forEach { dao.deleteEvent(it.id) }
         require(dao.deleteSale(id) == 1) { "Nota tidak ditemukan." }
-        productIds.forEach { recostTrade(it, sale.dateEpochDay) }
+        productIds.forEach { dao.recostTrade(it, sale.dateEpochDay) }
         payments.size
     }
 
@@ -1287,7 +1288,7 @@ class FinanceRepository(
             return NoteLine(null, name, line.unitName.trim(), BigDecimal.ONE, quantity, line.unitPriceRupiah)
         }
         val record = productRecord(productId)
-        require(record != null && record.product.projectId == project.id) { "Produk tidak ditemukan di unit usaha ini." }
+        require(record != null && record.product.projectId == project.id) { "Produk tidak ditemukan di cabang ini." }
         val product = record.product
         val known = (listOf(product.unit) + record.units.sortedBy { it.sortOrder }.map { it.name }).distinct()
         val unit = known.firstOrNull { it.equals(line.unitName.trim(), ignoreCase = true) }
@@ -1295,33 +1296,6 @@ class FinanceRepository(
         val quantity = requireNotNull(TransactionCalculation.parseQuantity(line.quantityText)) { "Jumlah ${product.name} harus angka lebih dari nol." }
         require(line.unitPriceRupiah > 0) { "Harga ${product.name} per $unit harus lebih dari nol." }
         return NoteLine(product.id, product.name, unit, record.contentOf(unit), quantity, line.unitPriceRupiah)
-    }
-
-    /**
-     * Gives every sale of a traded product from [fromDay] on the cost its history now supports
-     * (DEC-058). Called after any change to that history, so nothing in it has to be refused. An
-     * imported note keeps the cost its file stated while there is no purchase to price it from.
-     * ponytail: replays the product's whole history; start from a stored state if that gets slow.
-     */
-    private suspend fun recostTrade(productId: String, fromDay: Long) {
-        val record = productRecord(productId) ?: return
-        if (record.product.kind != "TRADED" || record.recipe.isNotEmpty()) return
-        val movements = dao.getProductMovements(productId)
-        if (dao.tradeSyncEnabled() || dao.countTradeConsignmentLines(productId) > 0 || movements.any { it.movementType != ProductMovementType.ADJUSTMENT.name }) {
-            dao.forgetTradeCosts(productId, fromDay)
-            return
-        }
-        val sales = dao.getTradeSaleLines(productId)
-        val costs = tradeSaleCosts(
-            dao.getTradePurchaseHistory(productId).map { TradeStep(it.id, TradeStepKind.BUY, it.dateEpochDay, it.createdAtEpochMillis, it.quantityText.toBigDecimal(), it.amountRupiah) } +
-                movements.map { TradeStep(it.id, TradeStepKind.COUNT, it.dateEpochDay, it.createdAtEpochMillis, it.quantityText.toBigDecimal()) } +
-                sales.map { TradeStep(it.id, TradeStepKind.SELL, it.dateEpochDay, it.createdAtEpochMillis, base(it.quantityText, it.contentText)) },
-        )
-        sales.filter { it.dateEpochDay >= fromDay }.forEach { line ->
-            val cost = costs[line.id]
-            if (cost == null && line.imported) return@forEach
-            if (line.hppRupiah != (cost ?: 0L) || line.costKnown != (cost != null)) dao.setSaleLineCost(line.id, cost ?: 0L, cost != null)
-        }
     }
 
     private suspend fun productRecord(productId: String): ProductRecord? =
@@ -1376,9 +1350,8 @@ class FinanceRepository(
         )
         val entities = if (reuseSnapshots) previousLines else lines.mapIndexed { index, l ->
             val record = l.productId?.let { productRecord(it) }
-            require(l.productId == null || record != null && record.product.projectId == project.id) { "Produk tidak ditemukan di unit usaha ini." }
+            require(l.productId == null || record != null && record.product.projectId == project.id) { "Produk tidak ditemukan di cabang ini." }
             val productCost = record?.let { ProductCosting.cost(it.spec, prices) }
-            val manual = record?.product?.manualCostRupiah?.takeIf { record.recipe.isEmpty() && record.product.kind != "TRADED" }
             val traded = record?.product?.kind == "TRADED" && record.recipe.isEmpty()
             SaleLineEntity(
                 id = UUID.randomUUID().toString(),
@@ -1389,11 +1362,11 @@ class FinanceRepository(
                 quantityText = l.quantity.stripTrailingZeros().toPlainString(),
                 unitPriceRupiah = l.unitPriceRupiah,
                 totalRupiah = SalesMath.lineTotal(l.quantity, l.unitPriceRupiah),
-                hppRupiah = if (traded || record == null) 0 else if (manual != null) TransactionCalculation.computeTotalRupiah(l.content * l.quantity, manual) else ProductCosting.hpp(record.spec, prices, l.content * l.quantity),
+                hppRupiah = if (traded || record == null) 0 else ProductCosting.hpp(record.spec, prices, l.content * l.quantity),
                 sortOrder = index,
                 name = record?.product?.name ?: l.name,
                 // A traded line is priced from the product's history below, once it is stored.
-                costKnown = !traded && record != null && (manual != null || productCost?.complete == true),
+                costKnown = !traded && productCost?.complete == true,
             )
         }
         if (existing == null) {
@@ -1407,7 +1380,7 @@ class FinanceRepository(
         }
         if (!reuseSnapshots) {
             dao.insertSaleLines(entities)
-            tradeIds.forEach { recostTrade(it, minOf(existing?.dateEpochDay ?: sale.dateEpochDay, sale.dateEpochDay)) }
+            tradeIds.forEach { dao.recostTrade(it, minOf(existing?.dateEpochDay ?: sale.dateEpochDay, sale.dateEpochDay)) }
         }
         if (paymentFollows) dao.getSalePayments(saleId).single().let { payment ->
             val day = if (payment.dateEpochDay == existing?.dateEpochDay) sale.dateEpochDay else payment.dateEpochDay
@@ -1482,7 +1455,7 @@ class FinanceRepository(
         insertEventLinkingNote(event, createdAtEpochMillis)?.let { linked ->
             val productId = requireNotNull(linked.productId)
             insertAutoNote(linked, createdAtEpochMillis, productRecord(productId), materialPrices(linked.businessId))
-            recostTrade(productId, linked.date.toEpochDay())
+            dao.recostTrade(productId, linked.date.toEpochDay())
         }
     }
 
@@ -1569,7 +1542,7 @@ class FinanceRepository(
 
     /** Sends products to a store: they leave the warehouse stock and count as consigned (DEC-029 §8). */
     suspend fun sendConsignment(projectId: String, contactId: String, date: LocalDate, lines: List<ConsignmentLineDraft>): String = database.withTransaction {
-        val project = dao.getProject(projectId) ?: error("Unit usaha tidak ditemukan.")
+        val project = dao.getProject(projectId) ?: error("Cabang tidak ditemukan.")
         val store = dao.getContact(contactId)
         require(store != null && store.businessId == project.businessId) { "Toko tidak ditemukan di usaha ini." }
         require(lines.isNotEmpty()) { "Isi minimal satu produk yang dititipkan." }
@@ -1608,7 +1581,7 @@ class FinanceRepository(
      */
     suspend fun reportConsignmentSold(consignmentId: String, soldLines: List<Pair<String, String>>, date: LocalDate, paidNowRupiah: Long): String = database.withTransaction {
         val consignment = dao.getConsignment(consignmentId) ?: error("Titipan tidak ditemukan.")
-        val project = dao.getProject(consignment.projectId) ?: error("Unit usaha tidak ditemukan.")
+        val project = dao.getProject(consignment.projectId) ?: error("Cabang tidak ditemukan.")
         val sent = dao.getConsignmentLines(consignmentId).associateBy { it.id }
         val wanted = soldLines.filter { it.second.isNotBlank() }
         require(wanted.isNotEmpty()) { "Isi jumlah yang laku." }
@@ -1703,7 +1676,7 @@ class FinanceRepository(
         // payment an old-form product sale made its note for, which takes the note with it.
         val autoNote = event.saleId?.let { dao.getSale(it) }?.takeIf { isAutoPayment(event, it) }
         if (autoNote != null) deleteSale(autoNote.id) else dao.deleteEvent(eventId)
-        if (tradePurchase != null) recostTrade(tradePurchase.productId, event.dateEpochDay)
+        if (tradePurchase != null) dao.recostTrade(tradePurchase.productId, event.dateEpochDay)
     }
 
     /**
@@ -1717,7 +1690,7 @@ class FinanceRepository(
         val products = importProductPlan(businessId, projectId, preview)
         ImportReview(
             newCategories = plan.newCategories.map { it.name to it.role },
-            conflicts = plan.conflicts + products.conflicts + importNoteConflicts(businessId, projectId, preview) + importBasisConflicts(businessId, preview),
+            conflicts = plan.conflicts + products.conflicts + importNoteConflicts(businessId, projectId, preview),
             existingStockNames = preview.stockItems.filter { normalize(it.name) in existingStock }.map { it.name },
             previouslyImported = dao.hasImported(preview.sourceSha256),
             existingProductNames = products.skipped,
@@ -1736,7 +1709,7 @@ class FinanceRepository(
         require(preview.canCommit) { "Berkas impor belum bisa disimpan." }
         val plan = planCategories(businessId, preview)
         val productPlan = importProductPlan(businessId, projectId, preview)
-        (plan.conflicts + productPlan.conflicts + importNoteConflicts(businessId, projectId, preview) + importBasisConflicts(businessId, preview)).let { conflicts -> require(conflicts.isEmpty()) { conflicts.joinToString("\n") } }
+        (plan.conflicts + productPlan.conflicts + importNoteConflicts(businessId, projectId, preview)).let { conflicts -> require(conflicts.isEmpty()) { conflicts.joinToString("\n") } }
         val books = ensureBookPair(projectId)
         val actual = books.getValue(BookMode.REALIZATION)
         val planBook = books.getValue(BookMode.PROJECTION)
@@ -1866,12 +1839,16 @@ class FinanceRepository(
         // are written after every row, with one cost basis for the whole file, so their HPP does not depend
         // on row order and the prices are read once (review m1).
         val sales = mutableListOf<Pair<MoneyEvent, Long>>()
+        val traded = mutableSetOf<String>()
         preview.transactions.forEach { row ->
             val category = categories.getValue(normalize(row.categoryName))
-            val createdAt = System.currentTimeMillis()
+            val tradedId = row.productName?.takeIf { !row.incoming }?.let { productIds.getValue(normalize(it)) }?.takeIf { dao.getProduct(it)?.kind == "TRADED" }
+            // On one date goods are bought before they are sold, as nothing in the file says otherwise.
+            val createdAt = if (tradedId != null) now - 1 else System.currentTimeMillis()
+            val eventId = UUID.randomUUID().toString()
             insertEventLinkingNote(
                 MoneyEvent(
-                    id = UUID.randomUUID().toString(),
+                    id = eventId,
                     businessId = businessId,
                     projectId = projectId,
                     bookId = actual.id,
@@ -1892,6 +1869,11 @@ class FinanceRepository(
                 ).withPurchasePrice(),
                 createdAt,
             )?.let { sales += it to createdAt }
+            if (tradedId != null) {
+                val base = importedBaseQuantity(tradedId, row)
+                dao.insertTradePurchase(TradePurchaseEntity(eventId, tradedId, base.stripTrailingZeros().toPlainString()))
+                traded += tradedId
+            }
         }
         if (sales.isNotEmpty()) {
             val prices = materialPrices(businessId)
@@ -1946,6 +1928,7 @@ class FinanceRepository(
                 )
             },
         )
+        traded.forEach { dao.recostTrade(it) }
         var sortOrder = dao.getBudgetItems(planBook.id).size
         preview.budgetLines.forEach { line ->
             val category = categories.getValue(normalize(line.categoryName))
@@ -1982,7 +1965,7 @@ class FinanceRepository(
                     preview.planPeriod?.let { (start, end) ->
                         add(
                             if (periodApplied != null) "Periode rencana diatur $start s.d. $end."
-                            else "Periode rencana di berkas ($start s.d. $end) tidak dipakai karena unit ini sudah punya periode sendiri.",
+                            else "Periode rencana di berkas ($start s.d. $end) tidak dipakai karena cabang ini sudah punya periode sendiri.",
                         )
                     }
                     if (plan.newCategories.isNotEmpty()) add("Kategori baru: ${plan.newCategories.joinToString { it.name }}.")
@@ -2027,14 +2010,16 @@ class FinanceRepository(
         val materialNames = materials.keys + preview.stockItems.map { normalize(it.name) }
         val unitsOf = added.associate { normalize(it.name) to listOf(it.baseUnit) + it.units.map(com.mankeu.importer.ImportSaleUnit::name) } +
             existingProducts.associate { it.name.let(::normalize) to listOf(it.unit) + dao.getProductUnits(it.id).map { u -> u.name } }
+        val tradedNames = (existingProducts.filter { it.kind == "TRADED" }.map { it.name } + added.filter { it.kind == "TRADED" }.map { it.name }).map(::normalize).toSet()
         val conflicts = buildList {
             preview.transactions.forEach { row ->
                 if (row.productName != null && normalize(row.productName) !in known) {
-                    add("${row.source}: produk \"${row.productName}\" tidak ada di unit usaha ini maupun di lembar Produk.")
+                    add("${row.source}: produk \"${row.productName}\" tidak ada di cabang ini maupun di lembar Produk.")
                 } else if (row.productName != null && row.unit != null && unitsOf[normalize(row.productName)].orEmpty().none { normalize(it) == normalize(row.unit) }) {
                     add("${row.source}: \"${row.unit}\" bukan satuan jual ${row.productName}.")
                 }
                 if (row.materialName != null && normalize(row.materialName) !in materialNames) add(missingMaterial(row.source, row.materialName))
+                if (row.productName != null && !row.incoming && row.quantityText == null && normalize(row.productName) in tradedNames) add("${row.source}: isi Jumlah untuk belanja barang \"${row.productName}\".")
                 if (row.materialName != null && row.incoming) add("${row.source}: kolom Bahan hanya untuk Pengeluaran.")
                 if (row.materialName != null && row.quantityText == null) add("${row.source}: isi Jumlah untuk belanja bahan \"${row.materialName}\".")
             }
@@ -2042,6 +2027,12 @@ class FinanceRepository(
             added.forEach { p -> p.movements.flatMap { it.uses }.forEach { u -> if (normalize(u.materialName) !in materialNames) add(missingMaterial(u.source, u.materialName)) } }
         }
         return ProductPlan(existing, materials, added, (preview.products - added.toSet()).map { it.name }, conflicts)
+    }
+
+    /** A purchase row's quantity in the product's base unit; the file may count it in any of its sale units. */
+    private suspend fun importedBaseQuantity(productId: String, row: com.mankeu.importer.ImportTransaction): BigDecimal {
+        val content = row.unit?.let { requireNotNull(productRecord(productId)).contentOf(it) } ?: BigDecimal.ONE
+        return quantityOf(requireNotNull(row.quantityText)) * content
     }
 
     private fun missingMaterial(source: String, name: String) =
@@ -2081,12 +2072,6 @@ class FinanceRepository(
         return CategoryPlan(existing, drafts.values.toList(), conflicts)
     }
 
-    private suspend fun importBasisConflicts(businessId: String, preview: WorkbookImportPreview): List<String> {
-        val basis = preview.profitBasis ?: return emptyList()
-        val target = requireNotNull(dao.getBusiness(businessId)).profitBasis
-        return if (basis == target) emptyList() else listOf("Cara hitung untung usaha tujuan berbeda dari berkas. Samakan pengaturan usaha sebelum impor.")
-    }
-
     private suspend fun importNoteConflicts(businessId: String, projectId: String, preview: WorkbookImportPreview): List<String> {
         val products = (dao.getProducts(projectId).map { normalize(it.name) } + preview.products.map { normalize(it.name) }).toSet()
         val conflicts = mutableListOf<String>()
@@ -2104,7 +2089,7 @@ class FinanceRepository(
         }
         preview.notes.forEach { note ->
             note.lines.forEach { line ->
-                line.productName?.let { name -> if (normalize(name) !in products) conflicts += "${line.source}: produk \"$name\" tidak ada di unit usaha atau lembar Produk." }
+                line.productName?.let { name -> if (normalize(name) !in products) conflicts += "${line.source}: produk \"$name\" tidak ada di cabang ini atau lembar Produk." }
             }
             note.contact?.let { contact ->
                 val existing = dao.findContact(businessId, normalize(contact.name))
@@ -2126,6 +2111,7 @@ class FinanceRepository(
      * never takes the owner's later records with it (cleanup P3).
      */
     suspend fun undoImportBatch(batchId: String): ImportUndo = database.withTransaction {
+        val traded = dao.getTradedProductsBoughtInBatch(batchId)
         val deletedEvents = dao.deleteEventsForImportBatch(batchId)
         // Payments recorded later on the batch's notes go with their notes (review m3).
         val deletedPayments = dao.deletePaymentsOfImportedNotes(batchId)
@@ -2142,6 +2128,7 @@ class FinanceRepository(
         val removedStock = stockDao.deleteImportedItems(batchId)
         val removedProducts = dao.deleteImportedProducts(batchId)
         stockDao.deleteOrphanConsumption()
+        traded.forEach { dao.recostTrade(it) }
         // Undo the plan period the import filled in, unless the owner has changed it since.
         val periodCleared = dao.getImportBatch(batchId)?.takeIf { it.appliedStartEpochDay != null }?.let { batch ->
             val unit = batch.projectId?.let { dao.getProject(it) }

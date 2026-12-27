@@ -214,6 +214,9 @@ fun SaleNoteEditorScreen(
     val prices = remember(materials) { materials.associate { it.id to it.basePriceRupiah } }
     val costs = remember(products, prices) { products.associate { it.product.id to ProductCosting.cost(it.spec, prices) } }
     // Per line: (total, hpp) once product, quantity and price are valid; null = not countable yet.
+    val tradeDay = runCatching { LocalDate.parse(date).toEpochDay() }.getOrNull()
+    val ownLines = remember(existing) { existing?.lines.orEmpty().map { it.id }.toSet() }
+    val unpriced = mutableSetOf<Any>()
     val results = lines.map { line ->
         val record = products.firstOrNull { it.product.id == line.productId }
         val quantity = TransactionCalculation.parseQuantity(line.quantity)
@@ -221,14 +224,15 @@ fun SaleNoteEditorScreen(
         if (quantity == null || price == null || (line.productId.isBlank() && line.name.isBlank())) null
         else if (line.productId.isBlank()) SalesMath.lineTotal(quantity, price) to 0L
         else if (record == null) null
-        else SalesMath.lineTotal(quantity, price) to (record.product.manualCostRupiah?.takeIf { record.recipe.isEmpty() && record.product.kind != "TRADED" }
-            ?.let { TransactionCalculation.computeTotalRupiah(record.contentOf(line.unit) * quantity, it) }
-            ?: ProductCosting.hpp(record.spec, prices, record.contentOf(line.unit) * quantity))
+        else {
+            val base = record.contentOf(line.unit) * quantity
+            // A traded line is priced exactly as saving it will (DEC-058), so the form and the note agree.
+            val hpp = if (record.isTraded) tradeDay?.let { record.tradeCost(base, it, ownLines) } else ProductCosting.hpp(record.spec, prices, base).takeIf { costs.getValue(record.product.id).complete }
+            if (hpp == null) unpriced += line
+            SalesMath.lineTotal(quantity, price) to (hpp ?: 0L)
+        }
     }
-    val unknownCost = lines.any { line -> line.productId.isBlank() || (products.firstOrNull { it.product.id == line.productId }?.let { record ->
-        !costs.getValue(record.product.id).complete && (record.recipe.isNotEmpty() || record.product.manualCostRupiah == null || record.product.kind == "TRADED")
-    } ?: true) }
-    val hasTradedLine = lines.any { line -> products.any { it.product.id == line.productId && it.product.kind == "TRADED" && it.recipe.isEmpty() } }
+    val unknownCost = unpriced.isNotEmpty() || lines.any { line -> line.productId.isBlank() || products.none { it.product.id == line.productId } }
     val subtotal = results.sumOf { it?.first ?: 0 }
     val hpp = results.sumOf { it?.second ?: 0 }
     val discountRupiah = discount ?: 0
@@ -304,7 +308,7 @@ fun SaleNoteEditorScreen(
                 {
                     ResultBar(
                         text = stringResource(R.string.sale_result_total, total.toRupiah()),
-                        detail = if (unknownCost) stringResource(if (hasTradedLine) R.string.sale_trade_cost_on_save else R.string.sale_cost_unknown) else stringResource(if (total - hpp < 0) R.string.sale_result_loss else R.string.sale_result_profit, kotlin.math.abs(total - hpp).toRupiah()),
+                        detail = if (unknownCost) stringResource(R.string.sale_cost_unknown) else stringResource(if (total - hpp < 0) R.string.sale_result_loss else R.string.sale_result_profit, kotlin.math.abs(total - hpp).toRupiah()),
                     )
                 }
             } else {

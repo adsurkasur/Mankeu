@@ -7,36 +7,17 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
-/**
- * Just enough of an event to compute a cash-flow schedule.
- *
- * The screens used to derive the monthly chart from the full `List<MoneyEvent>`, which carries a
- * description, a category name and a reference for every row. A book with a few
- * thousand transactions therefore rebuilt several megabytes of strings on every database change,
- * to add up six numbers per month. These five columns are all the arithmetic ever touched.
- * Since the 2026-10-22 audit each row is already a month's total per type and role (summed by the
- * database), so a year is a few dozen rows however busy the book is.
- */
-data class CashFlowRow(
-    /** One of the month's events (the query keeps MIN(id)); it only names the row. */
-    val id: String,
-    val dateEpochDay: Long,
-    val type: String,
-    val cashFlowRole: String,
-    val amountRupiah: Long,
-)
-
 /** One slice of the cost-composition chart, summed by the database rather than in memory. */
-data class CategoryTotalRow(val category: String, val totalRupiah: Long)
+data class CategoryTotalRow(val category: String, val totalRupiah: Long, val month: String)
 
 /** Payment history of a purchase, independent of the currently displayed date window. */
 data class SupplierPaymentTotalRow(val purchaseId: String, val totalRupiah: Long)
 
 /** Notes of one month summed; see [FinanceDao.getSaleMonths]. */
-data class SaleMonthRow(val dateEpochDay: Long, val revenueRupiah: Long, val hppRupiah: Long, val hppEstimated: Boolean, val unknownCostCount: Int, val unknownCostRupiah: Long)
+data class SaleMonthRow(val dateEpochDay: Long, val revenueRupiah: Long, val hppRupiah: Long, val hppEstimated: Boolean, val unknownCostCount: Int, val unknownCostRupiah: Long, val tradedHppRupiah: Long)
 
 /** Income, spend and assets that make profit (DEC-029 §4); see [FinanceDao.getProfitEventRows]. */
-data class ProfitEventRow(val type: String, val dateEpochDay: Long, val amountRupiah: Long, val includedInHpp: Boolean, val variable: Boolean, val usefulLifeMonths: Int?, val uncertainCategoryCount: Int)
+data class ProfitEventRow(val type: String, val dateEpochDay: Long, val amountRupiah: Long, val includedInHpp: Boolean, val variable: Boolean, val tradedGoods: Boolean, val usefulLifeMonths: Int?, val uncertainCategoryCount: Int)
 
 /** A note line of a product as the stock count reads it; see [FinanceDao.observeProductSaleLines]. */
 data class ProductSaleRow(
@@ -118,8 +99,20 @@ interface FinanceDao {
     suspend fun archiveBusiness(id: String, updatedAt: Long)
 
     /** Archiving a business takes its fields with it, so neither can be reached without the other. */
-    @Query("UPDATE projects SET archived = 1, updatedAtEpochMillis = :updatedAt WHERE businessId = :businessId")
+    @Query("UPDATE projects SET archived = 1, updatedAtEpochMillis = :updatedAt WHERE businessId = :businessId AND archived = 0")
     suspend fun archiveProjectsOfBusiness(businessId: String, updatedAt: Long)
+
+    @Query("UPDATE projects SET archived = 0, updatedAtEpochMillis = :now WHERE businessId = :businessId AND archived = 1 AND updatedAtEpochMillis = :archivedAt")
+    suspend fun restoreProjectsArchivedAt(businessId: String, archivedAt: Long, now: Long)
+
+    @Query("SELECT * FROM businesses WHERE archived = 1 ORDER BY updatedAtEpochMillis DESC")
+    fun observeArchivedBusinesses(): Flow<List<BusinessEntity>>
+
+    @Query("SELECT p.* FROM projects p JOIN businesses b ON b.id = p.businessId WHERE p.archived = 1 AND b.archived = 0 ORDER BY p.updatedAtEpochMillis DESC")
+    fun observeArchivedProjects(): Flow<List<ProjectEntity>>
+
+    @Query("SELECT COUNT(*) FROM products WHERE projectId = :projectId")
+    suspend fun countProductsForProject(projectId: String): Int
 
     @Query("UPDATE projects SET archived = 1, updatedAtEpochMillis = :updatedAt WHERE id = :id")
     suspend fun archiveProject(id: String, updatedAt: Long)
@@ -271,28 +264,18 @@ interface FinanceDao {
     )
     fun observeRecordedMonthCount(bookId: String): Flow<Int>
 
-    @Query(
-        """
-        SELECT MIN(id) AS id, MIN(dateEpochDay) AS dateEpochDay, type, cashFlowRole, SUM(amountRupiah) AS amountRupiah
-        FROM financial_events
-        WHERE bookId = :bookId
-        GROUP BY strftime('%Y-%m', dateEpochDay * 86400, 'unixepoch'), type, cashFlowRole
-        """,
-    )
-    fun observeCashFlowRows(bookId: String): Flow<List<CashFlowRow>>
-
     /**
      * Expense totals per category: cash and credit purchases at purchase date; paying a supplier is
      * not a cost again (DEC-029 §4). Grouping in SQL keeps the chart correct on a book of any size without loading it.
      */
     @Query(
         """
-        SELECT category, SUM(amountRupiah) AS totalRupiah
+        SELECT category, SUM(amountRupiah) AS totalRupiah, strftime('%Y-%m', dateEpochDay * 86400, 'unixepoch') AS month
         FROM financial_events
         WHERE bookId = :bookId
           AND type IN ('CASH_EXPENSE', 'CREDIT_PURCHASE')
           AND settlesEventId IS NULL
-        GROUP BY category
+        GROUP BY month, category
         HAVING SUM(amountRupiah) > 0
         ORDER BY totalRupiah DESC
         """,
@@ -358,9 +341,10 @@ interface FinanceDao {
         """
         SELECT MIN(s.dateEpochDay) AS dateEpochDay, SUM(t.subtotal - s.discountRupiah) AS revenueRupiah,
                SUM(t.hpp) AS hppRupiah, MAX(s.hppEstimated) AS hppEstimated,
-               SUM(t.unknownCostCount) AS unknownCostCount, SUM(t.unknownCostRupiah) AS unknownCostRupiah
+               SUM(t.unknownCostCount) AS unknownCostCount, SUM(t.unknownCostRupiah) AS unknownCostRupiah, SUM(t.tradedHpp) AS tradedHppRupiah
         FROM sales s
         INNER JOIN (SELECT saleId, SUM(totalRupiah) AS subtotal, SUM(hppRupiah) AS hpp,
+                           SUM(CASE WHEN productId IN (SELECT id FROM products WHERE kind = 'TRADED') THEN hppRupiah ELSE 0 END) AS tradedHpp,
                            SUM(CASE WHEN costKnown = 0 OR productId IS NULL THEN 1 ELSE 0 END) AS unknownCostCount,
                            SUM(CASE WHEN costKnown = 0 OR productId IS NULL THEN totalRupiah ELSE 0 END) AS unknownCostRupiah
                     FROM sale_lines GROUP BY saleId) t ON t.saleId = s.id
@@ -380,6 +364,7 @@ interface FinanceDao {
         SELECT e.type, MIN(e.dateEpochDay) AS dateEpochDay, SUM(e.amountRupiah) AS amountRupiah,
                CASE WHEN EXISTS (SELECT 1 FROM trade_purchases t WHERE t.id = e.id) THEN 1 ELSE COALESCE(c.includedInHpp, 0) END AS includedInHpp,
                CASE WHEN EXISTS (SELECT 1 FROM trade_purchases t WHERE t.id = e.id) THEN 1 ELSE COALESCE(COALESCE(e.costNature, c.costNature) = 'VARIABLE', 0) END AS variable,
+               EXISTS (SELECT 1 FROM trade_purchases t WHERE t.id = e.id) AS tradedGoods,
                MAX(e.usefulLifeMonths) AS usefulLifeMonths,
                SUM(CASE WHEN e.type IN ('CASH_EXPENSE', 'CREDIT_PURCHASE') AND e.categoryId IS NULL THEN 1 ELSE 0 END) AS uncertainCategoryCount
         FROM financial_events e
@@ -398,7 +383,7 @@ interface FinanceDao {
           AND ((e.type = 'CASH_INCOME' AND e.saleId IS NULL)
             OR (e.type = 'CASH_EXPENSE' AND e.settlesEventId IS NULL)
             OR e.type IN ('CREDIT_PURCHASE', 'ASSET_PURCHASE_CASH'))
-        GROUP BY strftime('%Y-%m', e.dateEpochDay * 86400, 'unixepoch'), e.type, includedInHpp, variable,
+        GROUP BY strftime('%Y-%m', e.dateEpochDay * 86400, 'unixepoch'), e.type, includedInHpp, variable, tradedGoods,
                  CASE WHEN e.type = 'ASSET_PURCHASE_CASH' THEN e.id END
         """,
     )
@@ -519,8 +504,11 @@ interface FinanceDao {
     )
     fun observeProductMovements(projectId: String): Flow<List<ProductMovementEntity>>
 
-    @Query("SELECT COUNT(*) FROM trade_purchases t JOIN financial_events e ON e.id = t.id WHERE e.projectId = :projectId")
-    suspend fun countTradePurchases(projectId: String): Int
+    @Query("SELECT id FROM products WHERE kind = 'TRADED'")
+    suspend fun getTradedProductIds(): List<String>
+
+    @Query("SELECT DISTINCT t.productId FROM trade_purchases t JOIN financial_events e ON e.id = t.id WHERE e.importBatchId = :batchId")
+    suspend fun getTradedProductsBoughtInBatch(batchId: String): List<String>
 
     @Query("SELECT t.id, t.productId, t.quantityText, e.amountRupiah, e.dateEpochDay, e.createdAtEpochMillis FROM trade_purchases t JOIN financial_events e ON e.id=t.id WHERE t.productId=:productId")
     suspend fun getTradePurchaseHistory(productId: String): List<TradePurchaseRow>
@@ -539,9 +527,6 @@ interface FinanceDao {
 
     @Query("SELECT COUNT(*) FROM consignment_lines WHERE productId=:productId")
     suspend fun countTradeConsignmentLines(productId: String): Int
-
-    @Query("SELECT EXISTS(SELECT 1 FROM sync_meta WHERE `key`='sync_enabled')")
-    suspend fun tradeSyncEnabled(): Boolean
 
     @Query("SELECT * FROM product_movements WHERE id=:id")
     suspend fun getProductMovement(id: String): ProductMovementEntity?

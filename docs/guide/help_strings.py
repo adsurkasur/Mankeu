@@ -16,24 +16,84 @@ def t(key, id_, en):
 
 # --- Mechanism -------------------------------------------------------------------------------
 t("help_center_title", "Pusat Bantuan", "Help Center")
-t("help_search_hint", 'Cari bantuan, mis. stok, penjualan untuk menutup biaya, ambil data dari Excel', 'Search help, e.g. stock, sales needed to cover costs, load an Excel file')
+t("help_search_hint", "Cari bantuan, misalnya stok atau untung", "Search help, e.g. stock or profit")
 t("help_search_empty", "Tidak ada topik yang cocok. Coba kata lain.", "No matching topic. Try another word.")
 t("help_all_topics", "Semua topik", "All topics")
 t("help_screenshot_desc", "Contoh tampilan: %1$s", "Example screen: %1$s")
-t("help_show_in_app", "Tunjukkan di aplikasi", "Show me in the app")
+t("help_show_in_app", "Lihat di aplikasi", "Show me in the app")
 t("help_related", "Topik terkait", "Related topics")
 t("help_sheet_title", "Bantuan", "Help")
 t("help_for_this_page", "Untuk halaman ini", "About this page")
 t("help_open_center", "Buka Pusat Bantuan", "Open Help Center")
 t("help_learn_how", "Pelajari caranya", "Learn how")
-t("help_show_needs_unit", 'Buat usaha dan cabang dulu. Setelah itu tombol Tunjukkan bisa membawamu ke sana.', "Create a business and a unit first. Then Show me can take you there.")
+t("help_show_needs_unit", "Tambah usaha dulu, setelah itu halaman ini bisa dibuka.", "Add a business first, then this page can open.")
 t("help_group_start", "Mulai", "Getting started")
+t("help_group_learn", "Pahami usahamu", "Understand your business")
 t("help_group_record", "Mencatat", "Recording")
 t("help_group_plan", "Merencanakan", "Planning")
 t("help_group_stock", "Stok", "Stock")
 t("help_group_report", "Laporan", "Reports")
 t("help_group_data", "Data dan cadangan", "Data and backup")
 t("help_group_faq", "Kenapa ...?", "Why ...?")
+
+# --- Lessons (guide/Lessons.kt): the owner plays with the numbers -------------------------------
+t("learn_next", "Lanjut", "Next")
+t("learn_back", "Mundur", "Back")
+t("learn_again", "Ulangi", "Start over")
+t("learn_step_of", "%1$d dari %2$d", "%1$d of %2$d")
+t("learn_remember", "Yang perlu diingat", "Worth remembering")
+t("learn_money", "Uang di laci", "Money in the drawer")
+t("learn_stock", "Barang di rak", "Goods on the shelf")
+t("learn_owed", "Belum dibayar pelanggan", "Not yet paid by customers")
+t("learn_gain", "Untung", "Profit")
+t("learn_story_0", "Pagi hari. Di laci ada uang Rp100.000.", "Morning. There is Rp100,000 in the drawer.")
+t("learn_story_1", "Belanja 20 botol air, Rp3.000 per botol. Uangmu berkurang, tetapi kamu belum rugi: uangnya berubah jadi barang.",
+  "You buy 20 bottles of water at Rp3,000 each. Your money goes down, but this is not a loss: the money became goods.")
+t("learn_story_2", "Laku 10 botol, Rp5.000 per botol. Dari Rp50.000 itu, Rp30.000 cuma mengganti modal botolnya. Untungnya Rp20.000.",
+  "You sell 10 bottles at Rp5,000 each. Of that Rp50,000, Rp30,000 only pays back what the bottles cost. The profit is Rp20,000.")
+t("learn_story_3", "Bu Siti ambil 5 botol, bayarnya nanti. Untung naik, laci tidak. Untung itu masih di tangan Bu Siti.",
+  "Mrs. Siti takes 5 bottles and will pay later. Profit goes up, the drawer does not. That profit is still in her hands.")
+t("learn_story_4", "Bu Siti bayar Rp25.000. Uang naik, untung tetap, karena sudah dihitung waktu botolnya laku.",
+  "Mrs. Siti pays Rp25,000. Money goes up, profit stays, because it was counted when the bottles sold.")
+t("learn_story_5", "Kamu ambil Rp20.000 untuk makan di rumah. Uang turun, untung tetap: ini bukan biaya usaha.",
+  "You take Rp20,000 for food at home. Money goes down, profit stays: this is not a business cost.")
+t("learn_story_end", "Malam hari. Uang di laci lebih sedikit daripada pagi, padahal kamu untung Rp30.000. Sisanya jadi 5 botol di rak dan uang yang kamu ambil.",
+  "Evening. There is less in the drawer than this morning, yet you made Rp30,000. The rest is 5 bottles on the shelf and the money you took.")
+t("learn_price_intro", "Contoh: seporsi nasi goreng habis modal Rp9.000 untuk beras, telur, bumbu, gas, dan bungkusnya. Geser harganya.",
+  "Example: one plate of fried rice costs Rp9,000 in rice, egg, spices, gas and wrapping. Move the price.")
+t("learn_price", "Harga jual", "Selling price")
+t("learn_cost", "Modal", "Cost")
+t("learn_price_gain", "Untung tiap porsi %1$s. Supaya dapat Rp60.000 sehari, harus laku %2$d porsi.",
+  "Profit per plate is %1$s. To make Rp60,000 a day you must sell %2$d plates.")
+t("learn_price_zero", "Harganya sama dengan modal. Laku berapa pun, tidak ada untungnya.", "The price equals the cost. However many you sell, there is no profit.")
+t("learn_price_loss", "Tiap porsi rugi %1$s. Makin laku, makin rugi.", "Every plate loses %1$s. The more you sell, the more you lose.")
+t("learn_minimum_intro", "Contoh yang sama: harga Rp12.000, modal Rp9.000, jadi tiap porsi menyisakan Rp3.000. Sewa dan listrik Rp600.000 sebulan. Geser jumlah yang laku.",
+  "Same example: price Rp12,000, cost Rp9,000, so each plate leaves Rp3,000. Rent and power are Rp600,000 a month. Move the number sold.")
+t("learn_sold", "Laku sebulan", "Sold in a month")
+t("learn_portions", "%1$d porsi", "%1$d plates")
+t("learn_covered", "Biaya yang sudah tertutup", "Costs already covered")
+t("learn_minimum_short", "Baru menutup %1$s. Masih rugi %2$s.", "Only %1$s covered. Still a loss of %2$s.")
+t("learn_minimum_even", "Pas: 200 porsi, sekitar 7 porsi sehari. Tidak untung, tidak rugi.", "Exactly even: 200 plates, about 7 a day. No profit, no loss.")
+t("learn_minimum_gain", "Sewa dan listrik sudah tertutup. Untung %1$s, dan tiap porsi berikutnya menambah Rp3.000.",
+  "Rent and power are covered. Profit is %1$s, and every further plate adds Rp3,000.")
+t("learn_quiz_ask", "Dicatat sebagai apa?", "What do you record it as?")
+t("learn_quiz_cost", "Biaya usaha", "Business cost")
+t("learn_quiz_personal", "Ambil untuk pribadi", "Taken for personal use")
+t("learn_quiz_capital", "Tambah modal", "Added capital")
+t("learn_quiz_right", "Betul.", "Right.")
+t("learn_quiz_wrong", "Belum tepat.", "Not quite.")
+t("learn_quiz_1", "Ambil Rp50.000 dari laci untuk beli beras di rumah.", "You take Rp50,000 from the drawer to buy rice for home.")
+t("learn_quiz_1_why", "Berasnya untuk keluarga, bukan untuk dijual. Uang usaha berkurang, untungnya tidak.",
+  "The rice is for the family, not for sale. Business money goes down, profit does not.")
+t("learn_quiz_2", "Beli gas Rp25.000 untuk memasak dagangan.", "You buy gas for Rp25,000 to cook what you sell.")
+t("learn_quiz_2_why", "Tanpa gas, dagangannya tidak jadi. Ini biaya usaha dan mengurangi untung.",
+  "Without gas there is nothing to sell. This is a business cost and lowers the profit.")
+t("learn_quiz_3", "Laci kosong, lalu kamu isi Rp200.000 dari tabungan sendiri.", "The drawer is empty, so you put in Rp200,000 of your own savings.")
+t("learn_quiz_3_why", "Uang usaha bertambah, tetapi bukan dari jualan. Jadi ini bukan untung.",
+  "Business money goes up, but not from selling. So it is not profit.")
+t("learn_quiz_4", "Tiap akhir bulan kamu mengambil Rp500.000 sebagai gajimu sendiri.", "At the end of each month you take Rp500,000 as your own pay.")
+t("learn_quiz_4_why", "Kebiasaan yang bagus: jumlahnya tetap, jadi laci tidak diambil sedikit-sedikit. Tetap dicatat sebagai ambil untuk pribadi.",
+  "A good habit: a fixed amount, so the drawer is not emptied bit by bit. It is still recorded as personal use.")
 
 # --- Articles ---------------------------------------------------------------------------------
 
@@ -45,315 +105,316 @@ def art(key, title, body, steps):
 
 
 art("start_scope",
-    ("Membuat usaha dan cabang/unit", "Creating a business and a branch/unit"),
-    ("Usaha adalah bisnismu, misalnya Toko Sembako Berkah. Usaha baru langsung punya satu unit bernama Utama, jadi kamu bisa langsung mencatat. Punya cabang, kebun, atau musim tanam yang ingin dipisah? Tambahkan unit lain. Catatan, rencana, dan stok selalu milik satu unit.",
-     "A business is your company, for example Berkah Grocery. A new business starts with one unit called Main, so you can record right away. Have branches, fields or seasons to keep apart? Add more units. Records, plans and stock always belong to one unit."),
+    ("Menambah usaha dan cabang", "Adding a business and a branch"),
+    ("Satu usaha langsung punya satu cabang bernama Utama, jadi kamu bisa langsung mencatat. Tambah cabang kalau punya tempat lain yang uangnya mau dipisah. Catatan, stok, dan laporan selalu milik satu cabang.",
+     "A business starts with one branch called Main, so you can record right away. Add a branch when another place needs its own money. Records, stock and reports always belong to one branch."),
     (["Ketuk nama usaha di bagian atas layar.",
-      "Ketuk Tambah Usaha, tulis namanya, lalu Simpan. Unit Utama dibuat otomatis.",
-      'Untuk cabang lain: buka lagi bagian atas, ketuk Tambah cabang, lalu beri nama cabangnya.',
-      "Untuk pindah, ketuk Pakai ini pada unit yang ingin dipakai."],
+      "Ketuk Tambah Usaha, tulis namanya, lalu Simpan.",
+      "Untuk cabang lain, ketuk Tambah cabang.",
+      "Untuk pindah, ketuk Pakai ini.",
+      "Cabang yang sudah tutup bisa dihapus dari daftar. Kalau ada catatannya, cabang itu hanya disembunyikan dan bisa ditampilkan lagi."],
      ["Tap the business name at the top of the screen.",
-      "Tap Add Business, type its name, then Save. The Main unit is created for you.",
-      'For another branch: open the top again, tap Add business branch, and name it.',
-      "To switch, tap Use this on the unit you want."]))
-art("start_books",
-    ('Rencana dan catatan nyata', "Plan and Actual"),
-    ('Setiap unit punya dua catatan. Rencana adalah rencana: produk, target, biaya, dan modal. catatan nyata adalah kenyataan: uang yang benar-benar masuk dan keluar. Keduanya terpisah, lalu dibandingkan di Laporan.',
-     "Every unit has two books. Plan is the plan book: products, targets, costs and capital. Actual is reality: money that really came in and went out. They stay separate and are compared in Reports."),
-    (["Pilih Rencana di bagian atas untuk membuat atau mengubah rencana usaha.",
-      'Pilih catatan nyata untuk mencatat transaksi harian.',
-      "Buka Laporan, tab Uang vs rencana, untuk melihat seberapa jauh kenyataan dari rencana."],
-     ["Choose Plan at the top to build or change the business plan.",
-      "Choose Actual to record daily transactions.",
-      "Open Reports, the Money vs plan tab, to see how far reality is from the plan."]))
+      "Tap Add Business, type its name, then Save.",
+      "For another branch, tap Add business branch.",
+      "To switch, tap Use this.",
+      "A closed branch can be removed from the list. If it has records it is only hidden and can be shown again."]))
 art("start_home",
     ("Membaca Beranda", "Reading the Home screen"),
-    ('Beranda merangkum bulan ini di unit yang dipilih: uang kas, untung, pendapatan, serta uang masuk dan keluar. Di catatan Rencana, Beranda menampilkan ringkasan rencana usaha.',
-     "Home sums up this month in the selected unit: cash, profit, income, and money in and out. In Plan it shows a summary of the business plan."),
-    (["Uang kas adalah sisa uang dari semua catatan di unit ini.",
-      'Untung bulan ini adalah pendapatan bulan ini dikurangi modal barang barang terjual dan biaya lain. Angkanya sama dengan di Laporan.',
-      "Komposisi biaya menunjukkan ke mana uang paling banyak keluar."],
-     ["Cash is the money left from every record in this unit.",
-      "Profit this month is this month's income minus the cost per item of goods sold and other costs. It is the same figure as in Reports.",
-      "Cost breakdown shows where most of the money goes."]))
+    ("Beranda menjawab dua hal: usahamu untung atau rugi bulan ini, dan apa yang perlu diurus hari ini.",
+     "Home answers two things: is your business making money this month, and what needs your attention today."),
+    (["Untung bulan ini: penjualan dikurangi modal barang yang laku dan biaya lain. Ketuk untuk rinciannya.",
+      "Uang di tangan: sisa uang menurut catatan. Ketuk untuk mencocokkan dengan uang di laci.",
+      "Belum dibayar pelanggan: siapa yang belum bayar dan sudah berapa hari.",
+      "Stok menipis: barang yang perlu dibeli atau dibuat lagi."],
+     ["Profit this month: sales minus the cost of what sold and other costs. Tap for the details.",
+      "Money on hand: what is left according to the records. Tap to compare it with the drawer.",
+      "Not yet paid by customers: who still owes and for how many days.",
+      "Low stock: goods to buy or make again."]))
+
+art("learn_profit",
+    ("Untung itu bukan uang di laci", "Profit is not the money in the drawer"),
+    ("Laci penuh belum tentu untung, dan laci kosong belum tentu rugi. Ikuti satu hari di warung ini.",
+     "A full drawer is not always profit, and an empty one is not always a loss. Follow one day at this stall."),
+    (["Belanja mengubah uang jadi barang. Untung baru dihitung saat barangnya laku.",
+      "Penjualan yang belum dibayar sudah jadi untung, tetapi belum jadi uang. Kalau terlalu banyak, kamu bisa kehabisan uang untuk belanja.",
+      "Uang yang kamu ambil sendiri bukan biaya, tetapi tetap dicatat supaya uangnya cocok."],
+     ["Buying turns money into goods. Profit is counted when the goods sell.",
+      "A sale not yet paid is already profit, but not yet money. Too many of them and you may run out of money to buy stock.",
+      "Money you take for yourself is not a cost, but record it so the money matches."]))
+art("learn_cost",
+    ("Modal barang dan harga jual", "Cost of goods and the selling price"),
+    ("Modal barang adalah semua yang habis untuk satu barang yang kamu jual. Harga harus di atasnya.",
+     "The cost of goods is everything used up for one thing you sell. The price must be above it."),
+    (["Hitung juga yang kecil: gas, plastik, sambal, ongkos kirim. Yang sering lupa inilah yang membuat harga terlalu murah.",
+      "Potong harga sedikit bisa menuntut jauh lebih banyak penjualan.",
+      "Harga bahan naik? Buka Produk dan lihat lagi untung tiap barang."],
+     ["Count the small things too: gas, plastic, sauce, delivery. The ones people forget make the price too low.",
+      "A small price cut can demand far more sales.",
+      "Did ingredients go up? Open Products and check the profit on each item again."]))
+art("learn_minimum",
+    ("Berapa harus laku supaya tidak rugi", "How much must sell to avoid a loss"),
+    ("Sewa, listrik, dan gaji harus dibayar walaupun tidak ada yang laku. Sisa dari tiap penjualan dipakai menutup itu dulu, baru jadi untung.",
+     "Rent, power and wages must be paid even when nothing sells. What is left from each sale covers those first, then becomes profit."),
+    (["Mankeu menghitung batas ini dari penjualan dan biayamu sendiri bulan ini. Lihat di Laporan.",
+      "Batasnya turun kalau biaya bulanan turun, atau kalau untung tiap barang naik.",
+      "Catat sewa dan listrik di bulan yang sama, supaya batasnya benar."],
+     ["Mankeu works this out from your own sales and costs this month. See it in Reports.",
+      "The minimum drops when monthly costs drop, or when each item earns more.",
+      "Record rent and power in the same month, so the minimum is right."]))
+art("learn_personal",
+    ("Uang usaha dan uang pribadi", "Business money and personal money"),
+    ("Pisahkan dua laci: satu untuk usaha, satu untuk rumah. Coba empat contoh ini.",
+     "Keep two drawers: one for the business, one for home. Try these four examples."),
+    (["Simpan uang usaha di tempat sendiri: laci, dompet, atau rekening lain.",
+      "Tentukan gaji untuk dirimu, lalu ambil sebesar itu saja.",
+      "Setiap kali mengambil atau menambah uang, catat lewat Catat, lalu Modal & ambil pribadi."],
+     ["Keep business money in its own place: a drawer, a wallet or another account.",
+      "Decide your own pay, then take only that much.",
+      "Each time you take or add money, record it with Record, then Capital & personal use."]))
+
 art("record_income",
     ("Mencatat penjualan", "Recording a sale"),
-    ('Setiap uang yang masuk dari pembeli dicatat sebagai Pemasukan berkategori penjualan. Jika produkmu sudah ada di Rencana Usaha, pilih produk dan jumlahnya agar jumlah minimum penjualan bulan ini bisa dihitung.',
-     "Money received from customers is recorded as income in a sales category. If your products are in the business plan, pick the product and quantity so the app can work out how much must sell to cover costs."),
-    (['Pastikan catatan nyata dipilih, lalu ketuk tombol Catat.',
-      "Pilih Catat Pemasukan.",
-      "Isi jumlah uang, keterangan, dan kategori Penjualan & Jasa.",
-      "Bila ada, pilih produk dan isi jumlah terjual. Jumlah uang mengikuti harga x jumlah.",
-      "Ketuk Simpan catatan."],
-     ["Make sure Actual is selected, then tap the Record button.",
-      "Choose Record money in.",
-      "Fill in the amount, a description and the category “Penjualan & Jasa”.",
-      "If listed, pick the product and the quantity sold. The amount follows price x quantity.",
-      "Tap Save record."]))
+    ("Penjualan dicatat dengan nota. Stok berkurang dan untungnya langsung dihitung.",
+     "Sales are recorded as a note. Stock goes down and the profit is worked out right away."),
+    (["Ketuk Catat, lalu Nota penjualan. Di Beranda, cukup ketuk Jual.",
+      "Pilih barangnya dan isi jumlahnya. Barang yang belum didaftarkan bisa ditulis lewat Tambah barang atau jasa.",
+      "Belum dibayar? Pilih Belum dibayar atau Sebagian, lalu pilih pelanggannya.",
+      "Periksa totalnya, lalu ketuk Simpan."],
+     ["Tap Record, then Sales note. On Home, just tap Sell.",
+      "Pick the item and fill in the quantity. Something not listed yet can be typed with Add goods or a service.",
+      "Not paid yet? Choose Unpaid or Partly paid, then pick the customer.",
+      "Check the total, then tap Save."]))
 art("record_expense",
-    ("Mencatat pengeluaran dan sifat biaya", "Recording an expense and its cost type"),
-    ('Belanja bahan, gaji, sewa, dan listrik dicatat sebagai Pengeluaran. Biaya rutin tetap sama saat penjualan berubah. Biaya lain bisa naik atau turun mengikuti penjualan; pembagian ini dipakai untuk menghitung penjualan yang menutup biaya.',
-     'Ingredients, wages, rent and electricity are recorded as expenses. Regular costs stay the same when sales change. Other costs may rise or fall with sales; this distinction is used to calculate the sales needed to cover costs.'),
-    (["Ketuk tombol Catat, lalu Catat Pengeluaran.",
-      "Isi jumlah, keterangan, dan kategorinya.",
-      'Jika pengeluaran ini berbeda dari biasanya, ubah sifat biayanya menjadi Tetap atau berubah mengikuti penjualan.',
-      "Ketuk Simpan catatan."],
-     ["Tap the Record button, then Record money out.",
-      "Fill in the amount, a description and its category.",
-      "If needed, choose whether this cost is regular or changes with sales.",
-      "Tap Save record."]))
+    ("Mencatat belanja dan biaya", "Recording purchases and costs"),
+    ("Belanja adalah membeli bahan atau barang untuk dijual lagi, jadi stoknya bertambah. Biaya lain seperti sewa dan listrik dicatat sebagai uang keluar lain.",
+     "A purchase buys materials or goods to sell again, so stock goes up. Other costs such as rent and power are recorded as other money out."),
+    (["Belanja: ketuk Catat, lalu Belanja. Pilih yang dibeli, isi jumlah dan totalnya.",
+      "Biaya lain: ketuk Catat, lalu Uang keluar lain. Isi jumlah dan kategorinya.",
+      "Alat yang dipakai lama: pilih kategori alat. Harganya dibagi per bulan, jadi untung sebulan tidak langsung jatuh."],
+     ["Purchase: tap Record, then Purchase. Pick what you bought, fill in the quantity and total.",
+      "Other costs: tap Record, then Other money out. Fill in the amount and category.",
+      "Tools you use for long: choose the tools category. The price is spread per month, so one month's profit does not collapse."]))
 art("record_capital",
-    ("Setoran modal, ambil pribadi, dan beli alat", "Capital, personal withdrawals and equipment"),
-    ('Setoran uang pribadi, uang usaha yang dipakai untuk keperluan pribadi, dan pembelian alat bukan pendapatan atau biaya. Ketiganya mengubah uang di tangan, tetapi tidak mengubah untung.',
-     'Personal money added to the business, business money used for personal needs, and equipment purchases are not income or costs. They change cash on hand but not profit.'),
-    (["Uang pribadi yang dimasukkan ke usaha: Pemasukan, kategori Setoran Modal Pemilik.",
-      'Uang usaha yang dipakai untuk keperluan pribadi: catat sebagai uang keluar dan pilih kategori ambil pribadi.',
-      'Membeli alat yang dipakai bertahun-tahun: catat sebagai uang keluar dan isi lama pemakaiannya dalam bulan.'],
-     ["Personal money added to the business: record money in and choose the capital category.",
-      "Business money used for personal needs: record money out and choose the personal use category.",
-      "Equipment used for years: record money out and enter how many months it will be used."]))
+    ("Menambah modal dan mengambil untuk pribadi", "Adding capital and taking personal money"),
+    ("Uang pribadi yang masuk ke usaha, dan uang usaha yang kamu pakai sendiri, mengubah uang di tangan tetapi tidak mengubah untung.",
+     "Personal money put into the business, and business money you use yourself, change the money on hand but not the profit."),
+    (["Ketuk Catat, lalu Modal & ambil pribadi.",
+      "Pilih Tambah modal sendiri atau Ambil untuk pribadi.",
+      "Isi jumlahnya, lalu Simpan."],
+     ["Tap Record, then Capital & personal use.",
+      "Choose Add own capital or Take for personal use.",
+      "Fill in the amount, then Save."]))
+art("record_count",
+    ("Mencocokkan uang di laci", "Comparing the money in the drawer"),
+    ("Kebiasaan paling berguna: hitung uangmu, lalu bandingkan dengan catatan. Kalau beda, pasti ada yang belum dicatat. Seminggu sekali sudah cukup.",
+     "The most useful habit: count your money and compare it with the records. If they differ, something was not recorded. Once a week is enough."),
+    (["Di Beranda, ketuk Uang di tangan.",
+      "Isi uang yang ada sekarang, di laci dan di rekening.",
+      "Kalau kurang atau lebih, pilih sebabnya. Jumlah selisihnya sudah terisi, tinggal simpan."],
+     ["On Home, tap Money on hand.",
+      "Fill in the money you have now, in the drawer and in the account.",
+      "If it is short or over, pick the reason. The difference is already filled in, just save."]))
 art("record_fix",
     ("Memperbaiki catatan yang salah", "Fixing a wrong record"),
-    ("Setiap kartu catatan punya dua tombol: Ubah (ikon pensil) dan Hapus (ikon tempat sampah). Ubah membuka formulir yang sudah terisi; setelah disimpan, catatan lama diganti dengan yang benar. Hapus membuang catatan itu untuk selamanya.",
-     "Every record card has two buttons: Edit (pencil icon) and Delete (bin icon). Edit opens the form already filled in; once saved, the old record is replaced by the correct one. Delete removes the record for good."),
-    (["Buka Catatan dan cari catatan yang salah.",
-      "Ketuk Ubah pada kartunya. Formulir terbuka dengan isi catatan itu.",
-      'Perbaiki jumlah, tanggal, kategori, atau keterangannya, lalu ketuk Simpan.',
-      "Catatan yang sama sekali tidak perlu: ketuk Hapus, lalu konfirmasi."],
-     ["Open Records and find the wrong record.",
-      "Tap Edit on its card. The form opens with that record filled in.",
-      "Fix the amount, date, category or description, then tap Save.",
-      "A record that should not exist at all: tap Delete, then confirm."]))
-art("plan_create",
-    ("Membuat Rencana Usaha", "Building a business plan"),
-    ("Rencana Usaha ada di Catatan saat Rencana dipilih. Dari isian ini aplikasi menghitung titik impas, laba per bulan, dan modal yang dibutuhkan.",
-     'The business plan lives in Records when Plan is selected. From it the app calculates the minimum sales needed to avoid a loss, profit per month and the capital you need.'),
-    (["Pilih Rencana di bagian atas, lalu buka Catatan.",
-      "Atur periode rencana, misalnya 12 bulan.",
-      "Tambahkan produk dengan harga, target per bulan, dan resep biayanya.",
-      'Tambahkan biaya tetap bulanan, biaya lain, alat, dan setoran modal.',
-      "Lihat kartu Kelayakan di atas untuk hasilnya."],
-     ["Choose Plan at the top, then open Records.",
-      "Set the plan period, for example 12 months.",
-      "Add products with price, monthly target and cost recipe.",
-      "Add monthly fixed costs, other costs, assets and capital.",
-      "Check the Feasibility card at the top for the result."]))
-art("plan_products",
-    ("Produk dan resep biaya", "Products and cost recipes"),
-    ('Resep diisi untuk sekali produksi: bahan dan biaya lain untuk satu kali produksi, dan berapa satuan terkecil yang dihasilkan. Mankeu membagi biaya sekali produksi itu menjadi modal barang per bungkus, per dus, atau satuan jual lain.',
-     'A recipe is entered per production run: the materials and other costs of one production run, and how many of the smallest unit it makes. Mankeu divides that production run cost into the cost per pack, per box or any other selling unit.'),
-    (["Buka Produk, lalu ketuk Tambah produk (atau Tambah pada bagian Produk di Rencana Usaha).",
-      'Isi nama, satuan terkecil, dan berapa satuan yang dihasilkan satu kali produksi.',
-      'Tambahkan bahan dan biaya lain untuk satu kali produksi.',
-      'Isi satuan jual dengan isi dan harganya. modal barang dan untung tiap satuan tampil di bawahnya.'],
-     ["Open Products, then tap Add product (or Add in the Products section of the business plan).",
-      'Fill in the name, the smallest unit and how many of it one production run makes.',
-      'Add the materials and other costs of one production run.',
-      "Fill in the selling units with their content and price. Cost and profit per unit show below each."]))
-art("plan_seasonal",
-    ("Produk musiman", "Seasonal products"),
-    ("Hasil panen yang baru dijual beberapa bulan setelah tanam diisi dengan Mulai dijual bulan ke-. Bulan sebelumnya tanpa penjualan, sehingga kebutuhan modal ikut menghitung masa menunggu panen.",
-     "A harvest that only sells some months after planting uses Sells from month. Earlier months have no sales, so the capital you need includes the wait for the harvest."),
-    (["Buka produknya di Rencana Usaha.",
-      "Isi Mulai dijual bulan ke-, misalnya 4 bila panen di bulan keempat.",
-      'Simpan. Kartu Kelayakan menyebut bahwa angka per bulan adalah rata-rata periode dan jumlah minimum penjualan produk dihitung per bulan berjualan.'],
-     ["Open the product in the business plan.",
-      "Fill in Sells from month, for example 4 if you harvest in the fourth month.",
-      "Save. The Feasibility card notes that monthly figures are period averages and the minimum for each product is counted only in selling months."]))
-art("plan_costs",
-    ('Biaya rutin, biaya lain, alat, dan modal', 'Regular costs, other costs, equipment and capital'),
-    ('Biaya rutin dibayar setiap bulan. Biaya sekali bayar dibagi rata selama periode rencana. Harga alat dibagi menjadi biaya bulanan. Setoran modal tidak mengubah untung, tetapi menutup kebutuhan uang.',
-     'Regular costs are paid every month. One-time costs are spread across the plan period. Equipment costs are counted monthly. Capital contributions do not change profit but cover the cash needed.'),
-    (["Biaya Tetap per Bulan: sewa, gaji, listrik.",
-      "Biaya dan Pendapatan Lain: biaya atau pendapatan sekali waktu, beserta bulannya.",
-      'Alat: harga beli dan lama pemakaian.',
-      "Setoran Modal: uang yang akan kamu setor ke usaha."],
-     ["Monthly fixed costs: rent, wages, electricity.",
-      "Other costs and income: one-off amounts and their month.",
-      "Equipment: purchase price and how long it will be used.",
-      "Capital: money you will put into the business."]))
-art("plan_feasibility",
-    ('Membaca hasil usaha dan kebutuhan modal', 'Reading business results and capital needed'),
-    ('Penjualan minimum adalah jumlah yang perlu dijual agar pendapatan menutup biaya. Perbandingan di atas 1 berarti pendapatan lebih besar dari biaya. Kebutuhan modal adalah kekurangan uang terbesar sebelum ada setoran modal.',
-     'Minimum sales are the amount you need to sell for income to cover costs. A comparison above 1 means income is greater than costs. Capital needed is the largest cash shortfall before a contribution.'),
-    (["Omzet impas per bulan: bila target omzet di atasnya, rencana layak.",
-      'jumlah minimum penjualan per produk: jumlah yang harus terjual tiap bulan.',
-      'Laba per bulan dan penjualan dibanding biaya: hasil pada target penjualan.',
-      "Kebutuhan modal, setoran direncanakan, dan masih kurang: tambah Setoran Modal bila masih kurang."],
-     ['minimum sales revenue needed to avoid a loss per month: if the revenue target is above it, the plan works.',
-      'minimum units per product to avoid a loss: how many must sell each month.',
-      'Profit per month and sales-to-cost comparison: the result at the sales target.',
-      "Capital need, planned capital and still missing: add Capital if something is still missing."]))
+    ("Semua catatan bisa diubah atau dihapus kapan saja, termasuk yang tanggalnya sudah lewat. Stok, modal, dan untung dihitung ulang sendiri. Catatan yang dihapus tidak bisa dikembalikan.",
+     "Every record can be changed or deleted at any time, even past dates. Stock, cost and profit are worked out again by themselves. A deleted record cannot be brought back."),
+    (["Buka Catatan, lalu ketuk catatan yang salah.",
+      "Uang masuk, uang keluar, dan belanja: perbaiki isinya lalu ketuk Simpan, atau ketuk Hapus.",
+      "Nota: ketuk Ubah untuk memperbaiki, atau Hapus nota di bagian bawah. Pembayaran yang salah dihapus lewat ikon tempat sampah di sampingnya.",
+      "Produksi dan hitung stok: buka Produk, ketuk Riwayat stok, hapus barisnya, lalu catat ulang."],
+     ["Open Records and tap the wrong record.",
+      "Money in, money out and purchases: fix the contents and tap Save, or tap Delete.",
+      "Notes: tap Edit to fix it, or Delete note at the bottom. A wrong payment is removed with the bin icon next to it.",
+      "Production and stock counts: open Products, tap Stock history, delete the line, then record it again."]))
+
 art("stock_owner",
-    ("Stok milik unit dan stok bersama", "Unit stock and shared stock"),
-    ("Barang bisa milik satu unit saja atau dipakai semua unit dalam usaha. Barang milik unit tidak tampil di cabang lain. Barang bersama, misalnya isi gudang pusat, tampil di semua unit dengan label dipakai semua unit.",
-     "An item belongs to one unit or is shared by every unit of the business. A unit's own items do not show in other branches. Shared items, like a central store, show in every unit labelled shared."),
-    (["Buka Produk, lalu di bagian Bahan & barang ketuk Tambah Barang.",
-      "Isi nama, satuan, harga beli, stok awal, dan batas minimum.",
-      "Di Barang ini milik, pilih unit ini atau Semua unit.",
-      "Simpan."],
-     ["Open Products, then under Materials & goods tap Add item.",
-      "Fill in name, unit, purchase price, opening stock and minimum level.",
-      "Under This item belongs to, choose the unit or All units.",
-      "Save."]))
+    ("Bahan milik cabang dan bahan bersama", "Branch materials and shared materials"),
+    ("Bahan bisa milik satu cabang saja, atau dipakai semua cabang, misalnya isi gudang pusat.",
+     "Materials belong to one branch, or are shared by all branches, like a central store."),
+    (["Buka Produk, lalu di bagian Bahan ketuk Tambah bahan.",
+      "Isi nama, satuan, dan harga belinya.",
+      "Di Bahan ini dipakai, pilih cabang ini atau Semua cabang.",
+      "Ketuk Simpan."],
+     ["Open Products, then under Materials tap Add material.",
+      "Fill in the name, unit and purchase price.",
+      "Under This material is used by, choose this branch or All branches.",
+      "Tap Save."]))
 art("stock_move",
-    ('Barang masuk, keluar, dan stok hitung ulang stok', "Stock in, out and recounts"),
-    ('Setiap perubahan jumlah barang dicatat sebagai mutasi. hitung ulang stok dipakai saat menghitung ulang barang di rak dan hasilnya berbeda dari catatan.',
-     "Every change in quantity is recorded as a movement. A recount is used when you count the shelf and it differs from the records."),
-    (["Ketuk barang di bagian Bahan & barang pada tab Produk.",
-      'Pilih Masuk, Keluar, atau hitung ulang stok.',
-      "Isi jumlah dan catatan, lalu simpan.",
-      "Barang di bawah batas minimum diberi tanda peringatan."],
-     ["Tap an item under Materials & goods on the Products tab.",
-      "Choose In, Out or Count.",
-      "Fill in the quantity and a note, then save.",
-      "Items below their minimum level are flagged."]))
+    ("Menghitung ulang stok", "Recounting stock"),
+    ("Stok naik saat belanja atau produksi, dan turun saat dijual atau dipakai. Hitung ulang dipakai kalau jumlah di rak berbeda, misalnya karena rusak atau hilang.",
+     "Stock goes up with purchases or production, and down when sold or used. Recount when the shelf differs, for example after breakage or loss."),
+    (["Barang jualan: buka Produk, lalu ketuk Hitung stok.",
+      "Bahan: ketuk bahannya, lalu pilih Hitung ulang.",
+      "Isi jumlah yang benar-benar ada, lalu simpan."],
+     ["Goods for sale: open Products, then tap Count stock.",
+      "Materials: tap the material, then choose Recount.",
+      "Fill in what is really there, then save."]))
+
 art("report_profit",
-    ('Laba rugi dan pergerakan uang', 'Profit and money movement'),
-    ('Laba adalah pendapatan dikurangi biaya. pergerakan uang menunjukkan uang yang benar-benar bergerak, dibagi tiga: operasi (jual beli), investasi (beli alat), dan pembiayaan (modal dan ambil pribadi).',
-     'Profit is income minus costs. money movement shows money that actually moved, in three parts: operations (trading), investing (equipment) and financing (capital and withdrawals).'),
-    (['Buka Laporan, tab Laba Rugi dan pergerakan uang.',
-      "Laporan Laba Rugi menunjukkan bulan ini: pendapatan, biaya, dan untung bulan ini (setelah penyusutan alat).",
-      'pergerakan uang menjelaskan kenapa uang kas berbeda dari laba.'],
-     ['Open Reports, the Profit, Loss and money movement tab.',
-      "The profit and loss card shows this month: income, costs and profit this month (after equipment wear).",
-      'money movement explains why cash differs from profit.']))
-art("report_bep",
-    ('Penjualan minimum bulan ini', 'Minimum sales this month'),
-    ('Aplikasi membandingkan penjualan bulan ini dengan jumlah yang diperlukan untuk menutup biaya, menghitung jumlah terjual per produk, dan membandingkan belanja produksi dengan modal barang yang terjual.',
-     "The app compares this month's sales with the amount needed to cover costs, counts items sold per product, and compares production spending with the cost of items sold."),
-    (['Pastikan catatan nyata dipilih, lalu buka Laporan atau Beranda.',
-      'Lihat apakah penjualan bulan ini sudah menutup biaya.',
-      'Belanja produksi yang lebih besar dari modal barang terjual bisa berarti stok bertambah atau modal barang terlalu rendah. Selisihnya sama dengan di Laporan.',
-      "Bila belum ada penjualan bulan ini, statusnya Belum Dapat Dinilai."],
-     ["Make sure Actual is selected, then open Reports or Home.",
-      "See whether this month's sales cover the costs.",
-      'Production spending above the cost of items sold can mean stock grew or item costs are too low. The difference matches Reports.',
-      "With no sales this month the status is Not yet assessable."]))
-art("report_target",
-    ("Uang vs rencana", "Money vs plan"),
-    ("Tab ini membandingkan uang masuk dan keluar rata-rata per bulan dari rencana dengan catatan nyata, sehingga kamu tahu pos mana yang meleset. Ini uang, bukan untung.",
-     "This tab compares the plan's average money in and out per month with the actual records, so you see which items are off. This is money, not profit."),
-    (['Buat Rencana Usaha di catatan Rencana lebih dulu.',
-      'Catat transaksi di catatan nyata.',
-      "Buka Laporan, tab Uang vs rencana."],
-     ["Build the business plan in Plan first.",
-      "Record transactions in Actual.",
-      "Open Reports, the Money vs plan tab."]))
+    ("Membaca Laporan", "Reading the Reports"),
+    ("Laporan menjawab lima pertanyaan tentang satu bulan. Tidak ada yang perlu diisi di sini; semuanya dari catatanmu.",
+     "Reports answer five questions about one month. There is nothing to fill in here; it all comes from your records."),
+    (["Untung atau rugi? Ketuk batang bulan lain untuk melihat bulan itu.",
+      "Dari mana angkanya? Penjualan, dikurangi modal barang yang laku dan biaya lain.",
+      "Uangnya ke mana? Uang di awal bulan sampai sekarang, dan alasan kenapa berbeda dengan untung.",
+      "Harus jualan berapa supaya tidak rugi? Dibandingkan dengan penjualanmu bulan itu.",
+      "Paling banyak keluar untuk apa? Urut dari yang terbesar."],
+     ["Profit or loss? Tap another month's bar to see that month.",
+      "Where does it come from? Sales, minus the cost of what sold and other costs.",
+      "Where did the money go? From the start of the month until now, and why it differs from the profit.",
+      "How much must you sell to avoid a loss? Compared with your sales that month.",
+      "What took the most money? Largest first."]))
 art("report_export",
-    ('simpan ke Excel Excel dan PDF', "Exporting to Excel and PDF"),
-    ("Excel berisi seluruh data unit ini dalam format template Mankeu, sehingga bisa diimpor lagi tanpa kehilangan data. PDF berisi laporan yang siap dibaca atau dicetak.",
-     "Excel holds all of this unit's data in the Mankeu template format, so it can be imported again without loss. PDF holds a report ready to read or print."),
-    (["Ketuk ikon map di bagian atas untuk membuka Berkas dan Data.",
-      'Di simpan ke Excel dan cadangan, pilih Excel, PDF, atau Template Excel.',
-      "Pilih tempat menyimpan berkas. Nama berkas memuat nama unit dan tanggal."],
-     ["Tap the folder icon at the top to open Files and Data.",
-      "Under Export and backup, choose Excel, PDF or Excel template.",
-      "Choose where to save. The file name includes the unit and the date."]))
+    ("Menyimpan laporan ke Excel atau PDF", "Saving a report as Excel or PDF"),
+    ("PDF untuk dibaca, dicetak, atau diberikan ke koperasi dan bank. Excel berisi semua catatan cabang ini dan bisa dimasukkan lagi ke Mankeu.",
+     "PDF is for reading, printing, or giving to a cooperative or bank. Excel holds all records of this branch and can be loaded back into Mankeu."),
+    (["Di Laporan, ketuk Simpan atau kirim laporan.",
+      "Pilih PDF atau Excel.",
+      "Pilih tempat menyimpan berkasnya."],
+     ["In Reports, tap Save or send the report.",
+      "Choose PDF or Excel.",
+      "Choose where to save the file."]))
+
+art("plan_create",
+    ("Membuat rencana usaha", "Building a business plan"),
+    ("Rencana membantu sebelum mulai atau sebelum menambah usaha: berapa harus laku, berapa untungnya, dan berapa modal yang dibutuhkan. Tidak wajib untuk mencatat harian.",
+     "A plan helps before starting or growing: how much must sell, how much it earns, and how much capital it needs. It is not required for daily records."),
+    (["Di Beranda, ketuk Rencana usaha.",
+      "Pilih bulan mulai dan bulan selesai.",
+      "Isi target terjual per bulan untuk tiap produk.",
+      "Tambahkan biaya bulanan, alat, dan modal yang akan dimasukkan.",
+      "Hasilnya ada di kartu paling atas."],
+     ["On Home, tap Business plan.",
+      "Choose the first and last month.",
+      "Fill in the monthly sales target of each product.",
+      "Add monthly costs, tools and the capital you will put in.",
+      "The result is in the top card."]))
+art("plan_products",
+    ("Produk dan resepnya", "Products and their recipes"),
+    ("Resep dipakai untuk barang yang kamu buat sendiri. Isi bahan dan biaya untuk sekali buat, lalu Mankeu membaginya jadi modal per barang.",
+     "A recipe is for things you make yourself. Fill in the materials and costs of one production, and Mankeu divides them into the cost of each item."),
+    (["Buka Produk, lalu ketuk Tambah produk.",
+      "Pilih jenisnya: Dibuat sendiri, Dibeli untuk dijual, atau Jasa.",
+      "Isi nama dan harga jualnya.",
+      "Dibuat sendiri: isi resepnya, atau modal kira-kira per barang kalau belum tahu rinciannya."],
+     ["Open Products, then tap Add product.",
+      "Choose its kind: Made yourself, Bought to sell, or Service.",
+      "Fill in its name and price.",
+      "Made yourself: fill in the recipe, or a rough cost per item if you do not know the details."]))
+art("plan_seasonal",
+    ("Barang musiman", "Seasonal goods"),
+    ("Hasil panen baru dijual beberapa bulan setelah tanam. Rencana ikut menghitung uang yang dibutuhkan selama menunggu.",
+     "A harvest sells only months after planting. The plan includes the money needed while you wait."),
+    (["Buka produknya, lalu buka bagian Untuk rencana usaha.",
+      "Isi Mulai dijual bulan ke-, misalnya 4 kalau panen di bulan keempat.",
+      "Ketuk Simpan."],
+     ["Open the product, then its Business plan section.",
+      "Fill in Sells from month, for example 4 if you harvest in the fourth month.",
+      "Tap Save."]))
+art("plan_costs",
+    ("Biaya, alat, dan modal di rencana", "Costs, tools and capital in a plan"),
+    ("Pisahkan yang dibayar tiap bulan, yang sekali saja, dan alat yang dipakai lama.",
+     "Keep apart what is paid monthly, what is paid once, and tools that last."),
+    (["Biaya tiap bulan: sewa, gaji, listrik.",
+      "Biaya atau pendapatan lain: yang terjadi sekali, beserta bulannya.",
+      "Alat: harga beli dan berapa bulan dipakai.",
+      "Setoran modal: uang yang akan kamu masukkan."],
+     ["Monthly costs: rent, wages, power.",
+      "Other costs or income: what happens once, and its month.",
+      "Tools: purchase price and how many months they last.",
+      "Capital: money you will put in."]))
+art("plan_feasibility",
+    ("Membaca hasil rencana", "Reading the plan result"),
+    ("Kartu paling atas menjawab: dengan target ini, apakah biayanya tertutup dan modalnya cukup?",
+     "The top card answers: with these targets, are the costs covered and is the capital enough?"),
+    (["Batas penjualan sebulan: kalau target di atasnya, rencananya untung.",
+      "Kebutuhan modal: kekurangan uang terbesar sebelum ada setoran.",
+      "Masih kurang? Tambah setoran modal, kurangi biaya, atau naikkan target.",
+      "Setelah berjalan, rencana dibandingkan dengan catatanmu di halaman yang sama."],
+     ["Monthly minimum sales: if the target is above it, the plan makes money.",
+      "Capital needed: the largest shortfall before any capital.",
+      "Still short? Add capital, cut costs, or raise the target.",
+      "Once running, the plan is compared with your records on the same page."]))
+
 art("data_import",
-    ('ambil dari Excel dari template Excel', "Importing from the Excel template"),
-    ("Mankeu hanya membaca template-nya sendiri. Isinya ditambahkan ke unit yang sedang dipilih setelah kamu melihat pratinjau. Kategori baru dibuat otomatis, barang dan produk yang namanya sudah ada dilewati.",
-     "Mankeu only reads its own template. The content is added to the selected unit after you see a preview. New categories are created, and items and products whose names already exist are skipped."),
-    (['Di Berkas dan Data, simpan ke Excel Template lalu isi di Excel.',
-      "Pilih unit tujuan, lalu ketuk Pilih file .xlsx.",
-      "Periksa pratinjau: jumlah baris, uang masuk dan keluar, kategori baru, dan peringatan.",
-      'Ketuk Setujui dan ambil dari Excel.'],
-     ["In Files and Data, export the Template and fill it in Excel.",
-      "Select the target unit, then tap Choose an .xlsx file.",
-      "Check the preview: row count, money in and out, new categories and warnings.",
-      "Tap Approve and import."]))
+    ("Memasukkan data dari Excel", "Loading data from Excel"),
+    ("Mankeu hanya membaca template-nya sendiri. Isinya ditambahkan ke cabang yang sedang dipilih setelah kamu memeriksanya.",
+     "Mankeu only reads its own template. The contents are added to the selected branch after you check them."),
+    (["Buka Lainnya, lalu Ambil dari / Simpan ke Excel.",
+      "Unduh template Mankeu, lalu isi di Excel.",
+      "Pilih file itu dan periksa isinya: jumlah baris, uang masuk dan keluar, dan peringatannya.",
+      "Setujui. Kalau salah file, pengambilannya bisa dibatalkan."],
+     ["Open More, then Load from / Save to Excel.",
+      "Download the Mankeu template and fill it in Excel.",
+      "Pick that file and check it: rows, money in and out, and warnings.",
+      "Approve. If it was the wrong file, it can be undone."]))
 art("data_undo",
-    ('Membatalkan ambil dari Excel', "Undoing an import"),
-    ('Setiap ambil dari Excel tercatat di riwayat. Membatalkannya menghapus semua transaksi yang ditambahkan ambil dari Excel itu, mengarsipkan baris rencananya, menghapus produk dan stok yang ditambahkan, dan mengosongkan periode rencana yang diisinya.',
-     "Every import is listed in the history. Undoing it deletes all the transactions it added, archives its plan lines, removes the products and stock it added, and clears the plan period it filled in."),
+    ("Membatalkan data dari Excel", "Undoing data from Excel"),
+    ("Setiap pengambilan dari Excel tercatat di riwayat. Membatalkannya menghapus catatan, produk, dan stok yang ditambahkan file itu.",
+     "Every load from Excel is listed in the history. Undoing it removes the records, products and stock that file added."),
     (["Buka Berkas dan Data, bagian Riwayat pengambilan.",
-      'Ketuk Batalkan ambil dari Excel pada berkas yang salah, lalu konfirmasi.',
-      "Riwayatnya tetap ada dengan status dibatalkan."],
-     ["Open Files and Data, the import history section.",
-      "Tap Undo import on the wrong file, then confirm.",
-      "The history stays, marked as undone."]))
-art("data_sync",
-    ("Sinkronisasi antar-HP", "Sync between phones"),
-    ('Sync membuat beberapa HP memakai catatan yang sama, misalnya HP pemilik dan HP kasir. Semua HP masuk dengan akun Google yang sama, dan memakai kata sandi sync yang sama. Data dikunci kata sandi itu sebelum dikirim ke folder aplikasi di Google Drive. Sync berjalan sendiri saat aplikasi dibuka dan beberapa detik setelah ada perubahan. Kategori, barang, atau produk dengan nama sama yang dibuat di dua HP digabung, lalu aplikasi memberi tahu di Beranda.',
-     "Sync lets several phones use the same books, for example the owner's and the cashier's. Every phone signs in with the same Google account and uses the same sync passphrase. Data is locked with that passphrase before it goes to the app's folder on Google Drive. Sync runs by itself when the app opens and a few seconds after a change. Categories, stock items or products with the same name created on two phones are merged, and the app says so on Beranda."),
-    (["Buka Pengaturan, lalu masuk dengan akun Google usaha.",
-      "Di Sinkronisasi antar-HP, ketuk Nyalakan sync dan buat kata sandi sync minimal 8 karakter.",
-      "Di HP lain, masuk dengan akun Google yang sama dan ketik kata sandi sync yang sama.",
-      "Untuk menyinkronkan saat itu juga, ketuk Sinkronkan sekarang."],
-     ["Open Settings and sign in with the business Google account.",
-      "In Sync between phones, tap Turn on sync and choose a sync passphrase of at least 8 characters.",
-      "On the other phone, sign in with the same Google account and type the same sync passphrase.",
-      "To sync right away, tap Sync now."]))
+      "Ketuk Batalkan pada file yang salah, lalu konfirmasi."],
+     ["Open Files and Data, the loading history.",
+      "Tap Undo on the wrong file, then confirm."]))
 art("data_backup",
-    ("Cadangan terenkripsi dan Google Drive", "Encrypted backup and Google Drive"),
-    ("Cadangan menyimpan seluruh data di HP ini dalam satu berkas yang dikunci kata sandimu. Kata sandi tidak disimpan aplikasi, jadi catat di tempat aman. Cadangan bisa disimpan di HP atau di Google Drive pribadimu.",
-     "A backup stores all data on this phone in one file locked with your password. The app does not keep the password, so write it down somewhere safe. Backups can be stored on the phone or in your own Google Drive."),
-    (["Buka Berkas dan Data, lalu ketuk Cadangan terenkripsi.",
-      "Buat kata sandi minimal 8 karakter.",
-      "Simpan berkasnya di HP, atau pilih Google Drive setelah masuk akun Google di Pengaturan."],
-     ["Open Files and Data, then tap Encrypted backup.",
-      "Choose a password of at least 8 characters.",
-      "Save the file on the phone, or choose Google Drive after signing in with Google in Settings."]))
+    ("Membuat cadangan", "Making a backup"),
+    ("Cadangan menyimpan semua data di HP ini dalam satu file yang dikunci kata sandimu. Tanpa cadangan, data ikut hilang kalau HP rusak atau hilang.",
+     "A backup keeps all data on this phone in one file locked with your password. Without it, the data is gone if the phone breaks or is lost."),
+    (["Buka Lainnya, lalu Cadangan.",
+      "Buat kata sandi minimal 8 karakter dan catat di tempat aman. Mankeu tidak menyimpannya.",
+      "Simpan filenya di luar HP, misalnya di Google Drive."],
+     ["Open More, then Backup.",
+      "Choose a password of at least 8 characters and write it down somewhere safe. Mankeu does not keep it.",
+      "Store the file outside the phone, for example in Google Drive."]))
 art("data_restore",
-    ("Pindah HP atau memulihkan data", "Moving phones or restoring data"),
-    ("Pemulihan mengganti semua data di HP ini dengan isi cadangan. Sebelum itu aplikasi otomatis membuat salinan data sekarang, sehingga bisa dikembalikan bila salah berkas.",
-     "Restoring replaces all data on this phone with the backup. Before that the app automatically copies the current data, so it can be brought back if it was the wrong file."),
-    (["Di HP lama, buat cadangan dan simpan berkasnya atau unggah ke Google Drive.",
-      "Di HP baru, buka Berkas dan Data, Cadangan terenkripsi, lalu Pulihkan dari berkas.",
-      "Pilih berkasnya, masukkan kata sandi, periksa pratinjau, lalu konfirmasi."],
-     ["On the old phone, make a backup and keep the file or upload it to Google Drive.",
-      "On the new phone, open Files and Data, Encrypted backup, then Restore from a file.",
-      "Pick the file, enter the password, check the preview, then confirm."]))
+    ("Pindah HP atau mengembalikan data", "Moving phones or restoring data"),
+    ("Mengembalikan cadangan mengganti semua data di HP ini. Sebelum itu, data yang sekarang disalin dulu secara otomatis.",
+     "Restoring a backup replaces all data on this phone. The current data is copied automatically first."),
+    (["Di HP lama, buat cadangan dan simpan filenya.",
+      "Di HP baru, buka Lainnya, Cadangan, lalu Pulihkan dari berkas.",
+      "Pilih filenya, isi kata sandi, periksa isinya, lalu konfirmasi."],
+     ["On the old phone, make a backup and keep the file.",
+      "On the new phone, open More, Backup, then Restore from a file.",
+      "Pick the file, enter the password, check the contents, then confirm."]))
+art("data_sync",
+    ("Memakai Mankeu di beberapa HP", "Using Mankeu on several phones"),
+    ("HP pemilik dan HP kasir bisa memakai catatan yang sama. Data dikunci dengan kata sandi sebelum dikirim ke Google Drive usahamu.",
+     "The owner's and the cashier's phones can share the same records. Data is locked with a password before it goes to your business Google Drive."),
+    (["Buka Pengaturan, lalu masuk dengan akun Google usaha, bukan akun pribadi kasir.",
+      "Di Sinkronisasi antar-HP, ketuk Nyalakan sync dan buat kata sandinya.",
+      "Di HP lain, masuk dengan akun Google yang sama dan ketik kata sandi yang sama."],
+     ["Open Settings and sign in with the business Google account, not the cashier's own.",
+      "In Sync between phones, tap Turn on sync and choose its password.",
+      "On the other phone, sign in with the same Google account and type the same password."]))
+
 art("faq_cash",
-    ("Kenapa kas saya minus?", "Why is my cash negative?"),
-    ("Biasanya karena modal awal belum dicatat. Aplikasi hanya tahu uang yang kamu catat, jadi belanja pertama terlihat seperti uang yang belum pernah ada.",
-     "Usually the starting capital has not been recorded. The app only knows the money you record, so the first purchases look like money that never existed."),
-    (["Catat Pemasukan dengan kategori Setoran Modal Pemilik sebesar uang awal usaha.",
-      "Gunakan tanggal sebelum transaksi pertama.",
-      "Kas akan naik, sedangkan laba tidak berubah."],
-     ["Record money in, category “Setoran Modal Pemilik”, for the money you started with.",
-      "Use a date before the first transaction.",
-      "Cash goes up while profit stays the same."]))
-art("faq_bep",
-    ('Kenapa penjualan minimum tidak muncul?', 'Why is the minimum sales amount missing?'),
-    ('Jumlah penjualan minimum untuk seluruh usaha perlu target bulanan pada setiap produk dan harga jual di atas biaya barang. Tanpa produk, jumlahnya belum bisa dihitung.',
-     'The minimum sales amount for the whole business needs a monthly target for every product and a price above its item cost. Without products, it cannot be calculated.'),
-    (['Buka Rencana Usaha di catatan Rencana.',
-      "Pastikan setiap produk punya target per bulan.",
-      'Periksa hasil di form produk: bila merah, harga jual lebih rendah dari biaya barang.'],
-     ["Open the business plan in Plan.",
-      "Make sure every product has a monthly target.",
-      'Check the result in the product form: red means the selling price is below the item cost.']))
+    ("Kenapa uangnya minus?", "Why is my money negative?"),
+    ("Biasanya karena uang yang sudah ada sebelum mulai mencatat belum dimasukkan. Mankeu hanya tahu uang yang kamu catat.",
+     "Usually the money you had before you started recording was never entered. Mankeu only knows the money you record."),
+    (["Ketuk Catat, lalu Modal & ambil pribadi.",
+      "Pilih Tambah modal sendiri dan isi uang yang ada saat mulai.",
+      "Pakai tanggal sebelum catatan pertama. Untungmu tidak berubah."],
+     ["Tap Record, then Capital & personal use.",
+      "Choose Add own capital and fill in the money you started with.",
+      "Use a date before the first record. Your profit does not change."]))
 art("faq_import",
-    ('Kenapa berkas ambil dari Excel ditolak?', "Why was my import file rejected?"),
-    ("Mankeu hanya membaca template Mankeu dengan nama lembar dan judul kolom yang persis sama. Pesan penolakan menyebut lembar dan sel yang salah.",
-     "Mankeu only reads its own template, with exactly the same sheet names and column headers. The rejection message names the sheet and cell that is wrong."),
-    (["Baca daftar masalah di pratinjau, misalnya Transaksi!A3 tanggal salah.",
-      "Perbaiki sel itu di Excel. Tanggal ditulis YYYY-MM-DD.",
-      'Jangan ganti nama lembar atau judul kolom. Bila ragu, simpan ke Excel template baru dan salin isinya.'],
-     ["Read the problem list in the preview, for example Transaksi!A3 wrong date.",
-      "Fix that cell in Excel. Dates are written YYYY-MM-DD.",
-      "Do not rename sheets or column headers. If unsure, export a fresh template and copy your data in."]))
+    ("Kenapa file Excel ditolak?", "Why was my Excel file rejected?"),
+    ("Mankeu hanya membaca template Mankeu dengan nama lembar dan judul kolom yang sama persis, supaya angkanya tidak salah tempat.",
+     "Mankeu only reads its own template with exactly the same sheet names and column headers, so figures never land in the wrong place."),
+    (["Baca daftar masalahnya, misalnya Transaksi!A3 tanggal salah.",
+      "Perbaiki sel itu di Excel. Tanggal ditulis TAHUN-BULAN-HARI, misalnya 2026-12-31.",
+      "Jangan ganti nama lembar atau judul kolom. Kalau ragu, unduh template baru dan salin isinya."],
+     ["Read the list of problems, for example Transaksi!A3 wrong date.",
+      "Fix that cell in Excel. Dates are written YEAR-MONTH-DAY, for example 2026-12-31.",
+      "Do not rename sheets or headers. If unsure, download a new template and copy your data in."]))
 art("faq_stock",
-    ("Kenapa barang tidak tampil di cabang lain?", "Why doesn't an item show in another branch?"),
-    ("Barang yang ditambahkan sebagai milik satu unit hanya tampil di unit itu. Ini disengaja agar stok cabang tidak tercampur.",
-     "An item added as belonging to one unit only shows in that unit. This keeps branch stock apart on purpose."),
-    (["Buka unit tempat barang itu dibuat.",
-      "Untuk barang yang memang dipakai bersama, tambahkan sebagai Semua unit.",
-      "Nama barang bersama tidak boleh sama dengan barang milik unit."],
-     ["Open the unit where the item was created.",
-      "For items really used by everyone, add them as All units.",
-      "A shared item cannot have the same name as a unit's own item."]))
-art("faq_profit",
-    ("Kenapa laba berbeda dengan uang kas?", "Why is profit different from cash?"),
-    ("Setoran modal menambah kas tetapi bukan laba. Ambil pribadi dan beli alat mengurangi kas tetapi bukan biaya. Penyusutan alat mengurangi laba tetapi bukan uang keluar.",
-     "Capital adds cash but is not profit. Personal withdrawals and equipment reduce cash but are not costs. Equipment depreciation reduces profit but is not money going out."),
-    (['Buka Laporan, tab Laba Rugi dan pergerakan uang.',
-      'Bandingkan pergerakan uang Operasi dengan Investasi dan Pembiayaan.',
-      "Selisih kas dan laba dijelaskan oleh dua bagian terakhir."],
-     ['Open Reports, the Profit, Loss and money movement tab.',
-      'Compare operating money movement with investing and financing.',
-      "The difference between cash and profit is explained by the last two."]))
+    ("Kenapa bahan tidak tampil di cabang lain?", "Why doesn't a material show in another branch?"),
+    ("Bahan milik satu cabang hanya tampil di cabang itu, supaya stoknya tidak tercampur.",
+     "A material that belongs to one branch only shows there, so stock stays apart."),
+    (["Buka cabang tempat bahan itu dibuat.",
+      "Untuk bahan yang dipakai bersama, tambahkan sebagai Semua cabang."],
+     ["Open the branch where it was added.",
+      "For shared materials, add them as All branches."]))
 
 
 def xml_escape(text):
@@ -368,7 +429,7 @@ def write(path, lang):
     s = re.sub(re.escape(start) + ".*?" + re.escape(end), "", s, flags=re.S)
     body = "".join(f'    <string name="{k}">{xml_escape(v[lang])}</string>\n' for k, v in S.items())
     s = s.replace("</resources>", start + body + end + "</resources>")
-    open(path, "w", encoding="utf-8").write(s)
+    open(path, "w", encoding="utf-8", newline="").write(s)
 
 
 if __name__ == "__main__":
